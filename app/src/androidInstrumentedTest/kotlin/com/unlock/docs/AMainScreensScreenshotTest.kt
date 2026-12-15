@@ -21,12 +21,12 @@ import java.io.File
 /**
  * Captures the main, settings and about screens in light and dark, plus the main screen
  * in Hebrew (RTL), for visual review. Assertions are kept light on purpose: the smoke
- * tests cover behaviour. The saved language and theme are reset before and after by
+ * tests cover behaviour. The class name sorts before MainActivitySmokeTest so it runs first and leaves the app in Hebrew if teardown failed; the saved language and theme are reset before and after by
  * [AppStateResetRule], so this test cannot leave the app in Hebrew or Dark.
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class MainScreensScreenshotTest {
+class AMainScreensScreenshotTest {
     private val composeRule = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
