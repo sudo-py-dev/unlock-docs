@@ -14,13 +14,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.foundation.clickable
+import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassLevel
+import com.unlock.docs.ui.theme.LocalGlassTokens
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,41 +46,43 @@ fun WordlistManagerDialog(
     onDismiss: () -> Unit,
     onWordlistSelected: (String) -> Unit,
 ) {
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
+
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        GlassCard(
+            modifier = Modifier.fillMaxWidth().padding(vertical = space.xxl),
+            level = GlassLevel.Elevated,
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                modifier = Modifier.fillMaxWidth().padding(space.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
                     Icons.Default.CloudDownload,
                     contentDescription = null,
-                    modifier = Modifier.size(36.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(space.xxxl + space.sm),
+                    tint = colors.iconPrimary,
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(space.lg))
                 Text(
                     "Curated Wordlists",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = colors.textPrimary,
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(space.xxl))
 
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = space.sheetMaxHeight),
+                    verticalArrangement = Arrangement.spacedBy(space.md),
                 ) {
                     items(DefaultWordlists) { wordlist ->
                         WordlistCard(wordlist, onWordlistSelected)
                     }
                 }
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(space.xxl))
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End),
@@ -100,32 +104,38 @@ fun WordlistCard(
     var downloadProgress by remember { mutableStateOf<Float?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = {
-            if (isDownloaded) {
-                WordlistDownloader.getLocalPath(wordlist)?.let { onWordlistSelected(it) }
-            }
-        },
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
+
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = isDownloaded) {
+                if (isDownloaded) {
+                    WordlistDownloader.getLocalPath(wordlist)?.let { onWordlistSelected(it) }
+                }
+            },
+        level = GlassLevel.Base,
     ) {
-        Column(modifier = Modifier.padding(12.dp).fillMaxWidth()) {
+        Column(modifier = Modifier.padding(space.md).fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(wordlist.name, style = MaterialTheme.typography.titleMedium)
-                    Text(wordlist.description, style = MaterialTheme.typography.bodySmall)
+                    Text(wordlist.name, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                    Text(wordlist.description, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                     Text(
                         "${wordlist.expectedSizeMb} MB",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = colors.textTertiary,
                     )
                 }
 
                 if (isDownloaded) {
-                    Icon(Icons.Default.Done, contentDescription = "Downloaded", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.Done, contentDescription = "Downloaded", tint = colors.iconPrimary)
                 } else if (downloadProgress == null) {
                     IconButton(onClick = {
                         downloadProgress = 0f
@@ -149,7 +159,7 @@ fun WordlistCard(
             }
 
             if (downloadProgress != null) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(space.sm))
                 LinearProgressIndicator(
                     progress = { downloadProgress ?: 0f },
                     modifier = Modifier.fillMaxWidth(),
@@ -157,7 +167,7 @@ fun WordlistCard(
             }
 
             error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                Text(it, color = colors.danger, style = MaterialTheme.typography.labelSmall)
             }
         }
     }

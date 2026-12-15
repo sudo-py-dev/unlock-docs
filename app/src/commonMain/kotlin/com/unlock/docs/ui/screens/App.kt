@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import com.unlock.docs.core.SettingsManager
 import com.unlock.docs.i18n.ProvideAppStrings
 import com.unlock.docs.ui.theme.AppTheme
+import com.unlock.docs.ui.theme.GlassBackdrop
 
 @Composable
 fun App() {
@@ -26,9 +27,11 @@ fun App() {
     ProvideAppStrings(language = language) {
         AppTheme(themeMode = themeMode) {
             Box(modifier = Modifier.fillMaxSize()) {
+                GlassBackdrop()
+
                 MainScreen(
                     onNavigateToSettings = { currentScreen = "settings" },
-                    onNavigateToAbout = { currentScreen = "about" }
+                    onNavigateToAbout = { currentScreen = "about" },
                 )
 
                 AnimatedVisibility(

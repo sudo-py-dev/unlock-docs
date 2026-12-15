@@ -34,10 +34,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -62,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -81,6 +80,9 @@ import com.unlock.docs.core.SettingsManager
 import com.unlock.docs.core.format.HandlerRegistry
 import com.unlock.docs.i18n.LocalStrings
 import com.unlock.docs.ui.components.FilePicker
+import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassLevel
+import com.unlock.docs.ui.theme.LocalGlassTokens
 import com.unlock.docs.utils.PatternGenerator
 import com.unlock.docs.utils.WordlistReader
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +100,9 @@ enum class AttackMode { PATTERN, WORDLIST }
 fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) {
     val strings = LocalStrings.current
     val clipboardManager = LocalClipboardManager.current
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
 
     // Target File State
     var selectedPath by remember { mutableStateOf<String?>(null) }
@@ -238,21 +243,37 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(strings.appName, fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        strings.appName,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                    )
+                },
                 actions = {
                     IconButton(onClick = onNavigateToAbout) {
-                        Icon(Icons.Default.Info, contentDescription = strings.about)
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = strings.about,
+                            tint = colors.iconPrimary,
+                        )
                     }
                     IconButton(onClick = onNavigateToSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = strings.settings)
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = strings.settings,
+                            tint = colors.iconPrimary,
+                        )
                     }
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        containerColor = colors.glassFillElevated,
+                        titleContentColor = colors.textPrimary,
+                        actionIconContentColor = colors.iconPrimary,
                     ),
             )
         },
@@ -263,9 +284,9 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     .fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(space.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(space.lg),
         ) {
             // Target File Selection Card
             OutlinedTextField(
@@ -279,13 +300,13 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                         Icon(Icons.Default.Folder, contentDescription = "Select File", tint = MaterialTheme.colorScheme.primary)
                     }
                 },
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().animateContentSize(),
+                modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth().animateContentSize(),
             )
 
             // Attack Mode Selection
             TabRow(
                 selectedTabIndex = currentMode.ordinal,
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+                modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth(),
             ) {
                 Tab(
                     selected = currentMode == AttackMode.PATTERN,
@@ -300,7 +321,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             }
 
             // Attack Configuration Card
-            ElevatedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().animateContentSize()) {
+            GlassCard(modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth().animateContentSize()) {
                 AnimatedContent(
                     targetState = currentMode,
                     transitionSpec = {
@@ -318,7 +339,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                 ) { mode ->
                     Column(
                         modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(space.md),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (mode == AttackMode.PATTERN) {
@@ -391,7 +412,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
 
             // Thread Selection
             Column(
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("${strings.threads}: ${threadCount.toInt()}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -420,7 +441,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     speed = speed,
                     strings = strings,
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
+                        .widthIn(max = space.panelMaxWidth)
                         .fillMaxWidth()
                         .padding(bottom = 8.dp)
                 )
@@ -576,19 +597,19 @@ private fun ProgressCard(
         }
     }
 
-    ElevatedCard(
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
+
+    GlassCard(
         modifier = modifier,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+        level = GlassLevel.Elevated,
     ) {
         Column(
             modifier = Modifier
-                .padding(20.dp)
+                .padding(space.xl)
                 .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(space.lg)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -597,18 +618,18 @@ private fun ProgressCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(space.sm)
                 ) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.5.dp,
-                        color = MaterialTheme.colorScheme.primary
+                        modifier = Modifier.size(space.xl),
+                        strokeWidth = space.xxs,
+                        color = colors.textPrimary
                     )
                     Text(
                         text = strings.progress + "...",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = colors.textPrimary
                     )
                 }
                 
@@ -616,8 +637,8 @@ private fun ProgressCard(
                     Text(
                         text = "${(progressValue * 100).toInt()}%",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
                     )
                 }
             }
@@ -627,19 +648,19 @@ private fun ProgressCard(
                     progress = { animatedProgress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        .height(space.md)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(space.xs)),
+                    color = colors.textPrimary,
+                    trackColor = colors.glassFillMuted
                 )
             } else {
                 LinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        .height(space.md)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(space.xs)),
+                    color = colors.textPrimary,
+                    trackColor = colors.glassFillMuted
                 )
             }
 
@@ -656,27 +677,27 @@ private fun ProgressCard(
                         imageVector = Icons.Default.Speed,
                         contentDescription = "Speed",
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(space.xl)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(space.xs))
                     Text(
                         text = if (speed > 0) "$speed/s" else "--",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.textSecondary
                     )
                     Text(
                         text = "Speed",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = colors.textTertiary
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .width(1.dp)
-                        .height(30.dp)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                        .height(space.xxxl)
+                        .background(colors.border)
                 )
 
                 Column(
@@ -687,29 +708,29 @@ private fun ProgressCard(
                         imageVector = Icons.Default.Description,
                         contentDescription = "Count",
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(space.xl)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(space.xs))
                     Text(
                         text = if (totalProgress > 0) "$currentChecked/$totalProgress" else "$currentChecked",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Checked",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = colors.textTertiary
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .width(1.dp)
-                        .height(30.dp)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                        .height(space.xxxl)
+                        .background(colors.border)
                 )
 
                 Column(
@@ -720,19 +741,19 @@ private fun ProgressCard(
                         imageVector = Icons.Default.Timer,
                         contentDescription = "ETA",
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(space.xl)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(space.xs))
                     Text(
                         text = formattedEta,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.textSecondary
                     )
                     Text(
                         text = "ETA",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = colors.textTertiary
                     )
                 }
             }
