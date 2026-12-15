@@ -2,7 +2,7 @@
 
 All notable changes to Unlock Docs are listed here.
 
-## 1.3.0
+## 1.3.0 - 2026-12-15
 
 ### Added
 - Liquid glass UI across main, settings, about, dialogs, inputs, and controls
