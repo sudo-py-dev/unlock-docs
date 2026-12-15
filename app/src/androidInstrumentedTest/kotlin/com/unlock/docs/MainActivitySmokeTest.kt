@@ -20,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.RuleChain
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -31,8 +32,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class MainActivitySmokeTest {
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
+    // Reset the saved language/theme before the activity launches, so these checks do
+    // not depend on what an earlier test (or an earlier run) left behind.
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain =
+        RuleChain.outerRule(AppStateResetRule()).around(composeRule)
 
     @Before
     fun setUpIntents() {
@@ -47,34 +53,34 @@ class MainActivitySmokeTest {
     @Test
     fun appLaunchesAndShowsMainScreen() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("unlock docs").assertIsDisplayed()
-        composeRule.onNodeWithText("select file").assertIsDisplayed()
-        // "pattern" appears on the tab and as the charset field label in pattern mode.
-        composeRule.onAllNodesWithText("pattern")[0].assertIsDisplayed()
-        composeRule.onNodeWithText("wordlist").assertIsDisplayed()
-        composeRule.onNodeWithText("start").assertIsDisplayed()
+        composeRule.onNodeWithText("Unlock Docs").assertIsDisplayed()
+        composeRule.onNodeWithText("Select file").assertIsDisplayed()
+        // "Pattern" appears on the tab and as the charset field label in pattern mode.
+        composeRule.onAllNodesWithText("Pattern")[0].assertIsDisplayed()
+        composeRule.onNodeWithText("Wordlist").assertIsDisplayed()
+        composeRule.onNodeWithText("Start").assertIsDisplayed()
         // Start stays disabled until a file (and wordlist, in wordlist mode) is chosen.
-        composeRule.onNodeWithText("start").assertIsNotEnabled()
-        composeRule.onNodeWithContentDescription("settings").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("about").assertIsDisplayed()
-        composeRule.onAllNodesWithContentDescription("Select File")[0].assertIsDisplayed()
+        composeRule.onNodeWithText("Start").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("Settings").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("About").assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Select file")[0].assertIsDisplayed()
     }
 
     @Test
     fun settingsScreenOpensFromMain() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("settings").performClick()
+        composeRule.onNodeWithContentDescription("Settings").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("theme").assertIsDisplayed()
-        composeRule.onNodeWithText("language").assertIsDisplayed()
+        composeRule.onNodeWithText("Theme").assertIsDisplayed()
+        composeRule.onNodeWithText("Language").assertIsDisplayed()
     }
 
     @Test
     fun aboutScreenOpensFromMain() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("about").performClick()
+        composeRule.onNodeWithContentDescription("About").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("about").assertIsDisplayed()
+        composeRule.onNodeWithText("About").assertIsDisplayed()
     }
 
     @Test
@@ -86,7 +92,7 @@ class MainActivitySmokeTest {
             Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null),
         )
 
-        composeRule.onNodeWithContentDescription("Select File").performClick()
+        composeRule.onNodeWithContentDescription("Select file").performClick()
         composeRule.waitForIdle()
 
         // Prefer Intents.getIntents() over Intents.intended(): the latter waits on a
@@ -101,16 +107,16 @@ class MainActivitySmokeTest {
         )
 
         // Main screen is still there after the stubbed cancel.
-        composeRule.onNodeWithText("unlock docs").assertIsDisplayed()
-        composeRule.onNodeWithText("start").assertIsNotEnabled()
+        composeRule.onNodeWithText("Unlock Docs").assertIsDisplayed()
+        composeRule.onNodeWithText("Start").assertIsNotEnabled()
     }
 
     @Test
     fun wordlistTabShowsWordlistControls() {
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("wordlist").performClick()
+        composeRule.onNodeWithText("Wordlist").performClick()
         composeRule.waitForIdle()
         // File field + wordlist field both show the placeholder; at least one is visible.
-        composeRule.onAllNodesWithText("no file selected")[0].assertIsDisplayed()
+        composeRule.onAllNodesWithText("No file selected")[0].assertIsDisplayed()
     }
 }

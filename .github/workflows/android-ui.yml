@@ -46,7 +46,14 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest --console=plain
+          script: |
+            set +e
+            ./gradlew :app:connectedDebugAndroidTest --console=plain -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+            test_exit=$?
+            mkdir -p emulator-screenshots
+            adb pull /sdcard/Android/data/com.unlock.docs.unlockdocs/files/screenshots/. emulator-screenshots/ || true
+            ls -la emulator-screenshots || true
+            exit $test_exit
 
       - name: Upload instrumented test reports
         if: always()
@@ -57,4 +64,13 @@ jobs:
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
           if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-screenshots
+          path: emulator-screenshots/
+          if-no-files-found: warn
           retention-days: 14
