@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.Ignore
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -207,10 +206,6 @@ class UnlockEngineConcurrencyTest {
             assertEquals(0, handler.checkCount)
         }
 
-    // Known bug: on a successful hit, UnlockEngine adds localCount to progress and then
-    // falls through to the post-loop flush which adds the same localCount again
-    // (UnlockEngine.kt around the success branch and the after-for flush).
-    @org.junit.Ignore("Bug: UnlockEngine double-counts progress on the worker that finds the password")
     @Test
     fun progressIsNotDoubleCountedOnHit() =
         runBlocking {

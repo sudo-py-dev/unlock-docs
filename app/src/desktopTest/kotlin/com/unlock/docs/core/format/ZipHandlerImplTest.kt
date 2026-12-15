@@ -39,11 +39,6 @@ class ZipHandlerImplTest {
         assertFalse(handler.checkPassword("wrong"))
     }
 
-    // Known bug: checkPassword() only reads the first byte of the entry. ZipCrypto
-    // validates a single check byte in its 12-byte header, so about 1 in 256 wrong
-    // passwords pass. The CRC is only verified at the end of the stream, which is
-    // never reached. The engine then reports a wrong password as "found".
-    // Fix: read the whole entry (or verify its CRC) before returning true.
     @Test
     fun zipCryptoRejectsAllWrongPasswords() {
         val handler = ZipHandlerImpl()
@@ -100,11 +95,6 @@ class ZipHandlerImplTest {
         assertFalse(ZipHandlerImpl().checkPassword(password))
     }
 
-    // Known bug: the per-thread ZipFile is created once per thread from the filePath
-    // seen at that time. initialize() for a second file does not reset it, so a thread
-    // that already checked file A keeps checking against file A. HandlerRegistry
-    // reuses one handler for the whole app session, so the second unlock in a session
-    // can run against the previous file.
     @Test
     fun reinitializingWithAnotherFileUsesTheNewFile() {
         val handler = ZipHandlerImpl()

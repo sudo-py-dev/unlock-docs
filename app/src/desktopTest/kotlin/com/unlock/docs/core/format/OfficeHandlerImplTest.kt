@@ -80,9 +80,6 @@ class OfficeHandlerImplTest {
         assertFalse(OfficeHandlerImpl().checkPassword(password))
     }
 
-    // Known bug: same as ZipHandlerImpl. The per-thread Decryptor is built once per
-    // thread from the filePath seen at that time, and initialize() for a new file
-    // does not reset it.
     @Test
     fun reinitializingWithAnotherFileUsesTheNewFile() {
         val handler = OfficeHandlerImpl()
