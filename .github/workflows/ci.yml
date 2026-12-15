@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, qa/core-v1.3.0-verify]
 
 permissions:
   contents: read
@@ -37,9 +37,31 @@ jobs:
           :app:lintDebug
           :app:testDebugUnitTest
           :app:desktopTest
+          :app:assembleRelease
+          :app:createReleaseDistributable
+
+      - name: Report release APK
+        if: always()
+        run: |
+          ls -la app/build/outputs/apk/release/ || true
+          for f in app/build/outputs/apk/release/*.apk; do
+            [ -f "$f" ] || continue
+            "$ANDROID_HOME"/build-tools/*/aapt dump badging "$f" 2>/dev/null | head -1 || true
+          done
+          ls -la app/build/outputs/mapping/release/ 2>/dev/null || true
+
+      - name: Upload release APK and mapping
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-apk
+          path: |
+            app/build/outputs/apk/release/
+            app/build/outputs/mapping/release/
+          if-no-files-found: warn
 
       - name: Upload test and lint reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: reports-ubuntu

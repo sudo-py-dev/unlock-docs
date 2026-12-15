@@ -2,7 +2,6 @@ package com.unlock.docs.core.format
 
 import net.lingala.zip4j.model.enums.EncryptionMethod
 import org.junit.After
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,7 +44,6 @@ class ZipHandlerImplTest {
     // passwords pass. The CRC is only verified at the end of the stream, which is
     // never reached. The engine then reports a wrong password as "found".
     // Fix: read the whole entry (or verify its CRC) before returning true.
-    @Ignore("Bug: ZipCrypto false positives in ZipHandlerImpl.checkPassword (reads only 1 byte)")
     @Test
     fun zipCryptoRejectsAllWrongPasswords() {
         val handler = ZipHandlerImpl()
@@ -106,7 +104,6 @@ class ZipHandlerImplTest {
     // that already checked file A keeps checking against file A. HandlerRegistry
     // reuses one handler for the whole app session, so the second unlock in a session
     // can run against the previous file.
-    @Ignore("Bug: ZipHandlerImpl reuse — ThreadLocal ZipFile is not reset by initialize()")
     @Test
     fun reinitializingWithAnotherFileUsesTheNewFile() {
         val handler = ZipHandlerImpl()

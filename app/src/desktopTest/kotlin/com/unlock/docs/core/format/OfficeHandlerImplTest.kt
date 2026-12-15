@@ -2,7 +2,6 @@ package com.unlock.docs.core.format
 
 import org.apache.poi.poifs.crypt.EncryptionMode
 import org.junit.After
-import org.junit.Ignore
 import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -84,7 +83,6 @@ class OfficeHandlerImplTest {
     // Known bug: same as ZipHandlerImpl. The per-thread Decryptor is built once per
     // thread from the filePath seen at that time, and initialize() for a new file
     // does not reset it.
-    @Ignore("Bug: OfficeHandlerImpl reuse — ThreadLocal Decryptor is not reset by initialize()")
     @Test
     fun reinitializingWithAnotherFileUsesTheNewFile() {
         val handler = OfficeHandlerImpl()
