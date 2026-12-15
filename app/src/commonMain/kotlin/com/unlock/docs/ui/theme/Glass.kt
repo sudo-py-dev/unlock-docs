@@ -2,6 +2,7 @@ package com.unlock.docs.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,7 +98,7 @@ fun GlassSurface(
                     drawRect(
                         brush =
                             Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, c.innerShadow),
+                                colors = listOf(c.transparent, c.innerShadow),
                                 startY = size.height * 0.72f,
                                 endY = size.height,
                             ),
@@ -161,7 +162,7 @@ fun GlassTopBar(
 ) {
     val tokens = LocalGlassTokens.current
     GlassSurface(
-        modifier = modifier,
+        modifier = modifier.statusBarsPadding(),
         level = GlassLevel.Muted,
         radius = tokens.radii.lg,
         content = content,

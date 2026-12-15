@@ -44,6 +44,8 @@ data class GlassColorTokens(
     val onControlDisabled: Color,
     val popupFill: Color,
     val selectedFill: Color,
+    /** Fully transparent: scaffold backgrounds, unselected fills, gradient starts. */
+    val transparent: Color,
 )
 
 @Immutable
@@ -81,6 +83,7 @@ data class GlassSpacingTokens(
     val switchPad: Dp = 3.dp,
     val sliderTrackHeight: Dp = 8.dp,
     val sliderThumbSize: Dp = 24.dp,
+    val spinnerStroke: Dp = 3.dp,
     val windowWidth: Dp = 800.dp,
     val windowHeight: Dp = 600.dp,
     val shotWindowWidth: Dp = 900.dp,
@@ -191,6 +194,7 @@ fun darkGlassColors(): GlassColorTokens =
         onControlDisabled = Color(0xFFB0B0B8),
         popupFill = Color(0xFF1E1E23),
         selectedFill = Color(0x38FFFFFF),
+        transparent = Color.Transparent,
     )
 
 fun lightGlassColors(): GlassColorTokens =
@@ -225,6 +229,7 @@ fun lightGlassColors(): GlassColorTokens =
         onControlDisabled = Color(0xFF5C5C66),
         popupFill = Color(0xFFF7F7FA),
         selectedFill = Color(0x1F000000),
+        transparent = Color.Transparent,
     )
 
 fun glassTokens(darkTheme: Boolean): GlassTokens =

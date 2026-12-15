@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import com.unlock.docs.core.AppInfo
 import com.unlock.docs.i18n.LocalStrings
@@ -42,7 +41,7 @@ fun AboutScreen(onBack: () -> Unit) {
         GlassBackdrop()
 
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = colors.transparent,
             topBar = {
                 Box(
                     modifier =

@@ -32,7 +32,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.CircularProgressIndicator
+import com.unlock.docs.ui.theme.GlassCircularProgress
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -53,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -237,7 +236,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = colors.transparent,
         topBar = {
             Box(
                 modifier =
@@ -595,10 +594,8 @@ private fun ProgressCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(space.sm)
                 ) {
-                    CircularProgressIndicator(
+                    GlassCircularProgress(
                         modifier = Modifier.size(space.xl),
-                        strokeWidth = space.xxs,
-                        color = colors.textPrimary
                     )
                     Text(
                         text = strings.progress + "...",

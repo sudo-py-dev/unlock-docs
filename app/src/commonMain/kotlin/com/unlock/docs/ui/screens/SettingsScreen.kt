@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import com.unlock.docs.core.AppInfo
 import com.unlock.docs.core.SettingsManager
@@ -60,7 +59,7 @@ fun SettingsScreen(
         GlassBackdrop()
 
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = colors.transparent,
             topBar = {
                 Box(
                     modifier =

@@ -1,6 +1,15 @@
 package com.unlock.docs.ui.theme
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
@@ -289,7 +298,7 @@ fun <T> GlassSegmentedControl(
                         Modifier
                             .weight(1f)
                             .clip(shape)
-                            .background(if (selectedNow) colors.selectedFill else Color.Transparent)
+                            .background(if (selectedNow) colors.selectedFill else colors.transparent)
                             .clickable { onSelected(option) }
                             .padding(vertical = space.sm),
                     contentAlignment = Alignment.Center,
@@ -468,7 +477,7 @@ fun GlassSlider(
                             drawRect(
                                 brush =
                                     Brush.verticalGradient(
-                                        colors = listOf(Color.Transparent, colors.innerShadow),
+                                        colors = listOf(colors.transparent, colors.innerShadow),
                                         startY = size.height * 0.5f,
                                         endY = size.height,
                                     ),
@@ -503,7 +512,7 @@ fun GlassButton(
             !enabled -> colors.controlFillDisabled
             style == GlassButtonStyle.Primary -> colors.controlFill
             style == GlassButtonStyle.Secondary -> colors.glassFillElevated
-            else -> Color.Transparent
+            else -> colors.transparent
         }
     val fg =
         when {
@@ -689,7 +698,7 @@ fun GlassTabRow(
                                 .fillMaxWidth(0.55f)
                                 .height(space.xs)
                                 .clip(RoundedCornerShape(tokens.radii.pill))
-                                .background(if (selected) colors.tabIndicator else Color.Transparent),
+                                .background(if (selected) colors.tabIndicator else colors.transparent),
                     )
                 }
             }
@@ -720,6 +729,49 @@ fun GlassLinearProgress(
                     .height(space.xs)
                     .clip(shape)
                     .background(colors.sliderActive),
+        )
+    }
+}
+
+@Composable
+fun GlassCircularProgress(
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
+    val transition = rememberInfiniteTransition(label = "GlassCircularProgress")
+    val rotation by
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec =
+                infiniteRepeatable(
+                    animation = tween(durationMillis = tokens.motion.slowMs * 3, easing = LinearEasing),
+                ),
+            label = "GlassCircularProgressRotation",
+        )
+    androidx.compose.foundation.Canvas(modifier = modifier.rotate(rotation)) {
+        val stroke = space.spinnerStroke.toPx()
+        val inset = stroke / 2f
+        val arcSize = Size(size.width - stroke, size.height - stroke)
+        drawArc(
+            color = colors.sliderTrack,
+            startAngle = 0f,
+            sweepAngle = 360f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        drawArc(
+            color = colors.sliderActive,
+            startAngle = -90f,
+            sweepAngle = 270f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
     }
 }
