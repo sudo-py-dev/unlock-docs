@@ -1,7 +1,7 @@
 package com.unlock.docs
 
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
+import com.unlock.docs.ui.theme.GlassSpacingTokens
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
@@ -17,7 +17,15 @@ import org.jetbrains.compose.resources.painterResource
 import unlock_docs.app.generated.resources.Res
 import unlock_docs.app.generated.resources.icon
 
-fun main() =
+fun main() {
+    if (System.getenv("UNLOCK_DOCS_SHOT") != null) {
+        shotMain()
+        return
+    }
+    normalMain()
+}
+
+private fun normalMain() =
     application {
         HandlerRegistry.zipHandler = ZipHandlerImpl()
         HandlerRegistry.officeHandler = OfficeHandlerImpl()
@@ -29,8 +37,8 @@ fun main() =
             title = strings.appName,
             icon = painterResource(Res.drawable.icon),
             state = rememberWindowState(
-                width = 800.dp,
-                height = 600.dp,
+                width = GlassSpacingTokens().windowWidth,
+                height = GlassSpacingTokens().windowHeight,
                 position = WindowPosition(Alignment.Center)
             )
         ) {

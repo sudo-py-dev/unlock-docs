@@ -16,19 +16,26 @@ import androidx.compose.ui.Modifier
 import com.unlock.docs.core.SettingsManager
 import com.unlock.docs.i18n.ProvideAppStrings
 import com.unlock.docs.ui.theme.AppTheme
+import com.unlock.docs.ui.theme.GlassBackdrop
 
 @Composable
 fun App() {
     var themeMode by remember { mutableStateOf(SettingsManager.getTheme()) }
     var language by remember { mutableStateOf(SettingsManager.getLanguage()) }
     var currentScreen by remember { mutableStateOf("main") }
+    var aboutReturnTo by remember { mutableStateOf("main") }
 
     ProvideAppStrings(language = language) {
         AppTheme(themeMode = themeMode) {
             Box(modifier = Modifier.fillMaxSize()) {
+                GlassBackdrop()
+
                 MainScreen(
                     onNavigateToSettings = { currentScreen = "settings" },
-                    onNavigateToAbout = { currentScreen = "about" }
+                    onNavigateToAbout = {
+                        aboutReturnTo = "main"
+                        currentScreen = "about"
+                    },
                 )
 
                 AnimatedVisibility(
@@ -48,6 +55,10 @@ fun App() {
                             SettingsManager.saveLanguage(it)
                         },
                         onBack = { currentScreen = "main" },
+                        onNavigateToAbout = {
+                            aboutReturnTo = "settings"
+                            currentScreen = "about"
+                        },
                     )
                 }
 
@@ -56,7 +67,7 @@ fun App() {
                     enter = fadeIn() + scaleIn(initialScale = 0.92f),
                     exit = fadeOut() + scaleOut(targetScale = 0.92f),
                 ) {
-                    AboutScreen(onBack = { currentScreen = "main" })
+                    AboutScreen(onBack = { currentScreen = aboutReturnTo })
                 }
             }
         }

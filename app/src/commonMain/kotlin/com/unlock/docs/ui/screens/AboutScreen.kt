@@ -1,6 +1,7 @@
 package com.unlock.docs.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,84 +9,116 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.unlock.docs.core.AppInfo
 import com.unlock.docs.i18n.LocalStrings
+import com.unlock.docs.ui.theme.GlassBackdrop
+import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassIconButton
+import com.unlock.docs.ui.theme.GlassTopBar
+import com.unlock.docs.ui.theme.LocalGlassTokens
+import com.unlock.docs.ui.theme.glassContentColumn
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val strings = LocalStrings.current
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        GlassBackdrop()
+
         Scaffold(
+            containerColor = colors.transparent,
             topBar = {
-                TopAppBar(
-                    title = { Text(strings.about) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = space.contentInset, vertical = space.sm),
+                ) {
+                    GlassTopBar(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(space.controlHeight + space.sm)
+                                    .padding(horizontal = space.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            GlassIconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = strings.back,
+                                    tint = colors.iconPrimary,
+                                )
+                            }
+                            Text(
+                                strings.about,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                         }
-                    },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                )
+                    }
+                }
             },
         ) { paddingValues ->
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(paddingValues)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = space.contentInset, vertical = space.screen)
+                        .padding(bottom = space.xxxl + space.xxxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(space.lg))
 
-                ElevatedCard(
-                    modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
-                ) {
+                GlassCard(modifier = Modifier.glassContentColumn(space)) {
                     Column(
-                        modifier = Modifier.padding(16.dp).fillMaxWidth()
+                        modifier = Modifier.padding(space.lg).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(space.sm),
                     ) {
-                        Text(strings.appName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(8.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(strings.version, style = MaterialTheme.typography.bodyMedium)
-                            Text(AppInfo.VERSION, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            strings.appName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(strings.version, color = colors.textSecondary)
+                            Text(AppInfo.VERSION, color = colors.textPrimary)
                         }
-                        
-                        Spacer(Modifier.height(16.dp))
-                        
-                        Text(strings.libraries, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(space.md))
+                        Text(
+                            strings.libraries,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                        )
                         AppInfo.LIBRARIES.forEach { (name, version) ->
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(name, style = MaterialTheme.typography.bodySmall)
-                                Text(version, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = space.xs),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(name, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                                Text(version, color = colors.textTertiary, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }

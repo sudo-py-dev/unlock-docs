@@ -32,28 +32,19 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import com.unlock.docs.ui.theme.GlassCircularProgress
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import com.unlock.docs.ui.theme.GlassButton
+import com.unlock.docs.ui.theme.GlassButtonStyle
+import com.unlock.docs.ui.theme.GlassDialog
+import com.unlock.docs.ui.theme.GlassIconButton
+import com.unlock.docs.ui.theme.GlassLinearProgress
+import com.unlock.docs.ui.theme.GlassSlider
+import com.unlock.docs.ui.theme.GlassTabRow
+import com.unlock.docs.ui.theme.GlassTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +58,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.Speed
@@ -81,6 +71,11 @@ import com.unlock.docs.core.SettingsManager
 import com.unlock.docs.core.format.HandlerRegistry
 import com.unlock.docs.i18n.LocalStrings
 import com.unlock.docs.ui.components.FilePicker
+import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassLevel
+import com.unlock.docs.ui.theme.LocalGlassTokens
+import com.unlock.docs.ui.theme.glassContentColumn
+import com.unlock.docs.ui.theme.GlassTopBar
 import com.unlock.docs.utils.PatternGenerator
 import com.unlock.docs.utils.WordlistReader
 import kotlinx.coroutines.Dispatchers
@@ -93,11 +88,14 @@ import kotlinx.coroutines.flow.drop
 
 enum class AttackMode { PATTERN, WORDLIST }
 
-@OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @Composable
 fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) {
     val strings = LocalStrings.current
     val clipboardManager = LocalClipboardManager.current
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
 
     // Target File State
     var selectedPath by remember { mutableStateOf<String?>(null) }
@@ -153,7 +151,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             val handler = if (lower.endsWith(".zip")) HandlerRegistry.zipHandler else HandlerRegistry.officeHandler
 
             if (handler == null) {
-                result = "Unsupported format"
+                result = strings.unsupportedFormat
                 isRunning = false
                 return@launch
             }
@@ -238,23 +236,49 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
     }
 
     Scaffold(
+        containerColor = colors.transparent,
         topBar = {
-            TopAppBar(
-                title = { Text(strings.appName, fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = onNavigateToAbout) {
-                        Icon(Icons.Default.Info, contentDescription = strings.about)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = space.contentInset, vertical = space.sm),
+            ) {
+                GlassTopBar(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(tokens.spacing.controlHeight + space.sm)
+                                .padding(horizontal = space.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            strings.appName,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            GlassIconButton(onClick = onNavigateToAbout) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = strings.about,
+                                    tint = colors.iconPrimary,
+                                )
+                            }
+                            GlassIconButton(onClick = onNavigateToSettings) {
+                                Icon(
+                                    Icons.Default.Settings,
+                                    contentDescription = strings.settings,
+                                    tint = colors.iconPrimary,
+                                )
+                            }
+                        }
                     }
-                    IconButton(onClick = onNavigateToSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = strings.settings)
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-            )
+                }
+            }
         },
     ) { paddingValues ->
         Column(
@@ -263,146 +287,127 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     .fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(horizontal = space.contentInset, vertical = space.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(space.sectionGap),
         ) {
             // Target File Selection Card
-            OutlinedTextField(
+            GlassTextField(
                 value = selectedPath ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text(strings.selectFile) },
-                placeholder = { Text(strings.fileNotSelected) },
-                trailingIcon = {
-                    IconButton(onClick = { showTargetPicker = true }) {
-                        Icon(Icons.Default.Folder, contentDescription = "Select File", tint = MaterialTheme.colorScheme.primary)
+                label = strings.selectFile,
+                placeholder = strings.fileNotSelected,
+                trailing = {
+                    GlassIconButton(onClick = { showTargetPicker = true }) {
+                        Icon(Icons.Default.Folder, contentDescription = strings.selectFile, tint = colors.iconPrimary)
                     }
                 },
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().animateContentSize(),
+                modifier = Modifier.glassContentColumn(space).animateContentSize(),
             )
 
-            // Attack Mode Selection
-            TabRow(
-                selectedTabIndex = currentMode.ordinal,
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+            Column(
+                modifier = Modifier.glassContentColumn(space),
+                verticalArrangement = Arrangement.spacedBy(space.itemGap),
             ) {
-                Tab(
-                    selected = currentMode == AttackMode.PATTERN,
-                    onClick = { currentMode = AttackMode.PATTERN },
-                    text = { Text(strings.patternMode, fontWeight = FontWeight.SemiBold) },
-                )
-                Tab(
-                    selected = currentMode == AttackMode.WORDLIST,
-                    onClick = { currentMode = AttackMode.WORDLIST },
-                    text = { Text(strings.wordlistMode, fontWeight = FontWeight.SemiBold) },
-                )
-            }
-
-            // Attack Configuration Card
-            ElevatedCard(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().animateContentSize()) {
-                AnimatedContent(
-                    targetState = currentMode,
-                    transitionSpec = {
-                        if (targetState > initialState) {
-                            (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
-                                slideOutHorizontally { width -> -width } + fadeOut()
-                            )
-                        } else {
-                            (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
-                                slideOutHorizontally { width -> width } + fadeOut()
-                            )
-                        }.using(SizeTransform(clip = false))
+                GlassTabRow(
+                    tabs = listOf(strings.patternMode, strings.wordlistMode),
+                    selectedIndex = currentMode.ordinal,
+                    onSelected = { index ->
+                        currentMode = AttackMode.entries[index]
                     },
-                    label = "Attack Mode Transition"
-                ) { mode ->
-                    Column(
-                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (mode == AttackMode.PATTERN) {
-                            OutlinedTextField(
-                                value = pattern,
-                                onValueChange = { pattern = it },
-                                label = { Text(strings.patternMode) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedTextField(
-                                    value = minLen,
-                                    onValueChange = { minLen = it },
-                                    label = { Text(strings.minLength) },
-                                    modifier = Modifier.weight(1f),
-                                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    modifier = Modifier.glassContentColumn(space),
+                )
+
+                // Attack Configuration Card
+                GlassCard(modifier = Modifier.glassContentColumn(space).animateContentSize()) {
+                    AnimatedContent(
+                        targetState = currentMode,
+                        transitionSpec = {
+                            if (targetState > initialState) {
+                                (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
+                                    slideOutHorizontally { width -> -width } + fadeOut()
                                 )
-                                OutlinedTextField(
-                                    value = maxLen,
-                                    onValueChange = { maxLen = it },
-                                    label = { Text(strings.maxLength) },
-                                    modifier = Modifier.weight(1f),
-                                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                            } else {
+                                (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
+                                    slideOutHorizontally { width -> width } + fadeOut()
                                 )
-                            }
-                        } else {
-                            // Wordlist Configuration
-                            var wordlistDropdownExpanded by remember { mutableStateOf(false) }
-                            @OptIn(ExperimentalMaterial3Api::class)
-                            ExposedDropdownMenuBox(
-                                expanded = wordlistDropdownExpanded,
-                                onExpandedChange = { wordlistDropdownExpanded = it },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                OutlinedTextField(
-                                    value = wordlistPath ?: strings.fileNotSelected,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text(strings.wordlistMode) },
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = wordlistDropdownExpanded) },
-                                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                                    modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
+                            }.using(SizeTransform(clip = false))
+                        },
+                        label = "Attack Mode Transition"
+                    ) { mode ->
+                        Column(
+                            modifier = Modifier.padding(space.lg).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(space.itemGapLoose),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (mode == AttackMode.PATTERN) {
+                                GlassTextField(
+                                    value = pattern,
+                                    onValueChange = { pattern = it },
+                                    label = strings.patternMode,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
-                                ExposedDropdownMenu(
-                                    expanded = wordlistDropdownExpanded,
-                                    onDismissRequest = { wordlistDropdownExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(strings.localFile) },
-                                        onClick = { 
-                                            wordlistDropdownExpanded = false
-                                            showWordlistPicker = true 
-                                        },
-                                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(space.itemGapLoose)) {
+                                    GlassTextField(
+                                        value = minLen,
+                                        onValueChange = { minLen = it },
+                                        label = strings.minLength,
+                                        modifier = Modifier.weight(1f),
                                     )
-                                    DropdownMenuItem(
-                                        text = { Text(strings.download) },
-                                        onClick = { 
-                                            wordlistDropdownExpanded = false
-                                            showWordlistManager = true 
-                                        },
-                                        leadingIcon = { Icon(Icons.Default.CloudDownload, contentDescription = null) }
+                                    GlassTextField(
+                                        value = maxLen,
+                                        onValueChange = { maxLen = it },
+                                        label = strings.maxLength,
+                                        modifier = Modifier.weight(1f),
                                     )
                                 }
+                            } else {
+                                GlassTextField(
+                                    value = wordlistPath ?: "",
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = strings.wordlistMode,
+                                    placeholder = strings.fileNotSelected,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    trailing = {
+                                        Row {
+                                            GlassIconButton(onClick = { showWordlistPicker = true }) {
+                                                Icon(
+                                                    Icons.Default.Folder,
+                                                    contentDescription = strings.localFile,
+                                                    tint = colors.iconPrimary,
+                                                    modifier = Modifier.size(space.iconMd),
+                                                )
+                                            }
+                                            GlassIconButton(onClick = { showWordlistManager = true }) {
+                                                Icon(
+                                                    Icons.Default.CloudDownload,
+                                                    contentDescription = strings.download,
+                                                    tint = colors.iconPrimary,
+                                                    modifier = Modifier.size(space.iconMd),
+                                                )
+                                            }
+                                        }
+                                    },
+                                )
                             }
                         }
                     }
                 }
+
             }
 
             // Thread Selection
-            Column(
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text("${strings.threads}: ${threadCount.toInt()}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Slider(
-                    value = threadCount,
-                    onValueChange = { threadCount = it },
-                    valueRange = 1f..8f,
-                    steps = 6,
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                )
-            }
+            GlassSlider(
+                value = threadCount,
+                onValueChange = { threadCount = it },
+                valueRange = 1f..8f,
+                steps = 6,
+                label = strings.threads,
+                valueLabel = threadCount.toInt().toString(),
+                modifier = Modifier.glassContentColumn(space),
+            )
 
             // Start Button
             val isStartEnabled =
@@ -420,13 +425,12 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     speed = speed,
                     strings = strings,
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
+                        .glassContentColumn(space)
+                        .padding(bottom = space.sm)
                 )
             }
 
-            Button(
+            GlassButton(
                 onClick = {
                     val path = selectedPath
                     if (path != null && !isRunning) {
@@ -435,72 +439,63 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                             pendingResumeOffset = savedOffset
                             showResumeDialog = true
                         } else {
-                            // Start fresh
                             startBruteForce(path, 0L)
                         }
                     }
                 },
                 enabled = isStartEnabled,
-                modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth(0.8f).height(50.dp),
+                style = GlassButtonStyle.Primary,
+                modifier = Modifier.glassContentColumn(space).fillMaxWidth(),
             ) {
-                Text(if (isRunning) strings.stopBruteForce else strings.startBruteForce)
+                Text(
+                    if (isRunning) strings.stopBruteForce else strings.startBruteForce,
+                    color = if (isStartEnabled) colors.onControl else colors.onControlDisabled,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
 
     if (showResumeDialog) {
-        androidx.compose.material3.AlertDialog(
+        GlassDialog(
             onDismissRequest = { showResumeDialog = false },
-            title = { Text("Resume Session?") },
-            text = { Text("A previous session was found for this file. Would you like to resume from $pendingResumeOffset?") },
-            confirmButton = {
-                Button(onClick = {
-                    showResumeDialog = false
-                    selectedPath?.let { startBruteForce(it, pendingResumeOffset) }
-                }) {
-                    Text("Resume")
+            title = strings.resumeSessionTitle,
+            text = strings.resumeSessionBody,
+            confirmLabel = strings.resume,
+            onConfirm = {
+                showResumeDialog = false
+                selectedPath?.let { startBruteForce(it, pendingResumeOffset) }
+            },
+            dismissLabel = strings.restart,
+            onDismiss = {
+                showResumeDialog = false
+                selectedPath?.let {
+                    SessionManager.clearSession(it)
+                    startBruteForce(it, 0L)
                 }
             },
-            dismissButton = {
-                Button(onClick = {
-                    showResumeDialog = false
-                    selectedPath?.let { 
-                        SessionManager.clearSession(it)
-                        startBruteForce(it, 0L) 
-                    }
-                }) {
-                    Text("Restart")
-                }
-            }
         )
     }
 
     if (showResultDialog) {
-        androidx.compose.material3.AlertDialog(
+        val success = result?.startsWith(strings.passwordFound) == true
+        GlassDialog(
             onDismissRequest = { showResultDialog = false },
-            title = { Text(strings.appName) },
-            text = { 
-                Text(
-                    text = result ?: "",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (result?.startsWith(strings.passwordFound) == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                )
-            },
-            confirmButton = {
-                Button(onClick = { showResultDialog = false }) {
-                    Text("OK")
-                }
-            },
-            dismissButton = {
+            title = strings.appName,
+            text = result ?: "",
+            confirmLabel = strings.ok,
+            onConfirm = { showResultDialog = false },
+            dismissLabel = if (foundPassword != null) strings.copy else null,
+            onDismiss =
                 if (foundPassword != null) {
-                    Button(onClick = {
+                    {
                         clipboardManager.setText(AnnotatedString(foundPassword!!))
                         showResultDialog = false
-                    }) {
-                        Text(strings.copy)
                     }
-                }
-            }
+                } else {
+                    null
+                },
+            emphasizeText = !success,
         )
     }
 
@@ -576,19 +571,19 @@ private fun ProgressCard(
         }
     }
 
-    ElevatedCard(
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
+
+    GlassCard(
         modifier = modifier,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
+        level = GlassLevel.Elevated,
     ) {
         Column(
             modifier = Modifier
-                .padding(20.dp)
+                .padding(space.xl)
                 .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(space.lg)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -597,18 +592,16 @@ private fun ProgressCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(space.sm)
                 ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.5.dp,
-                        color = MaterialTheme.colorScheme.primary
+                    GlassCircularProgress(
+                        modifier = Modifier.size(space.xl),
                     )
                     Text(
                         text = strings.progress + "...",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = colors.textPrimary
                     )
                 }
                 
@@ -616,30 +609,21 @@ private fun ProgressCard(
                     Text(
                         text = "${(progressValue * 100).toInt()}%",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
                     )
                 }
             }
 
             if (totalProgress > 0) {
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                GlassLinearProgress(
+                    progress = animatedProgress,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                GlassLinearProgress(
+                    progress = 0.35f,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -654,29 +638,29 @@ private fun ProgressCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Speed,
-                        contentDescription = "Speed",
+                        contentDescription = strings.speed,
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(space.xl)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(space.xs))
                     Text(
                         text = if (speed > 0) "$speed/s" else "--",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.textSecondary
                     )
                     Text(
-                        text = "Speed",
+                        text = strings.speed,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = colors.textTertiary
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(30.dp)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                        .width(space.hairline)
+                        .height(space.xxxl)
+                        .background(colors.border)
                 )
 
                 Column(
@@ -685,31 +669,31 @@ private fun ProgressCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Description,
-                        contentDescription = "Count",
+                        contentDescription = strings.checked,
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(space.xl)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(space.xs))
                     Text(
                         text = if (totalProgress > 0) "$currentChecked/$totalProgress" else "$currentChecked",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Checked",
+                        text = strings.checked,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = colors.textTertiary
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(30.dp)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
+                        .width(space.hairline)
+                        .height(space.xxxl)
+                        .background(colors.border)
                 )
 
                 Column(
@@ -718,21 +702,21 @@ private fun ProgressCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Timer,
-                        contentDescription = "ETA",
+                        contentDescription = strings.eta,
                         tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(space.xl)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(space.xs))
                     Text(
                         text = formattedEta,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.textSecondary
                     )
                     Text(
-                        text = "ETA",
+                        text = strings.eta,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = colors.textTertiary
                     )
                 }
             }
