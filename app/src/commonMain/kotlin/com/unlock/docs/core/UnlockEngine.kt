@@ -28,66 +28,75 @@ class UnlockEngine(
                 return@coroutineScope null // Not supported or not encrypted
             }
 
-            val channel = Channel<String>(capacity = 1000)
-            val resultDeferred = kotlinx.coroutines.CompletableDeferred<String?>()
+            try {
+                val channel = Channel<String>(capacity = 1000)
+                val resultDeferred = kotlinx.coroutines.CompletableDeferred<String?>()
 
-            // Producer
-            val producer =
-                launch(Dispatchers.Default) {
-                    passwords.collect { pwd ->
-                        if (resultDeferred.isCompleted) return@collect
-                        channel.send(pwd)
+                // Producer
+                val producer =
+                    launch(Dispatchers.Default) {
+                        passwords.collect { pwd ->
+                            if (resultDeferred.isCompleted) return@collect
+                            channel.send(pwd)
+                        }
+                        channel.close()
                     }
-                    channel.close()
-                }
 
-            // Consumers
-            val jobs =
-                List(concurrency) {
-                    launch(Dispatchers.IO) {
-                        var localCount = 0L
-                        for (pwd in channel) {
-                            if (resultDeferred.isCompleted) break
-                            val success =
-                                try {
-                                    handler.checkPassword(pwd)
-                                } catch (e: Exception) {
-                                    false
+                // Consumers
+                val jobs =
+                    List(concurrency) {
+                        launch(Dispatchers.IO) {
+                            var localCount = 0L
+                            for (pwd in channel) {
+                                if (resultDeferred.isCompleted) break
+                                val success =
+                                    try {
+                                        handler.checkPassword(pwd)
+                                    } catch (e: Exception) {
+                                        false
+                                    }
+
+                                localCount++
+                                if (localCount >= 100) {
+                                    _progress.update { it + localCount }
+                                    localCount = 0L
                                 }
-                            
-                            localCount++
-                            if (localCount >= 100) {
-                                _progress.update { it + localCount }
-                                localCount = 0L
-                            }
 
-                            if (success) {
+                                if (success) {
+                                    // Flush this worker's remaining count once, then stop.
+                                    // Do not also fall through to the post-loop flush.
+                                    if (localCount > 0) {
+                                        _progress.update { it + localCount }
+                                        localCount = 0L
+                                    }
+                                    resultDeferred.complete(pwd)
+                                    break
+                                }
+                            }
+                            if (localCount > 0) {
                                 _progress.update { it + localCount }
-                                resultDeferred.complete(pwd)
-                                break
                             }
                         }
-                        if (localCount > 0) {
-                            _progress.update { it + localCount }
-                        }
+                    }
+
+                // Waiter to resolve null if all jobs finish without finding password
+                launch(Dispatchers.Default) {
+                    jobs.forEach { it.join() }
+                    if (!resultDeferred.isCompleted) {
+                        resultDeferred.complete(null)
                     }
                 }
 
-            // Waiter to resolve null if all jobs finish without finding password
-            launch(Dispatchers.Default) {
-                jobs.forEach { it.join() }
-                if (!resultDeferred.isCompleted) {
-                    resultDeferred.complete(null)
-                }
+                val foundPassword = resultDeferred.await()
+
+                // Cleanup immediately after completion
+                jobs.forEach { it.cancel() }
+                producer.cancel()
+                channel.cancel()
+
+                foundPassword
+            } finally {
+                handler.close()
             }
-
-            val foundPassword = resultDeferred.await()
-
-            // Cleanup immediately after completion
-            jobs.forEach { it.cancel() }
-            producer.cancel()
-            channel.cancel()
-
-            foundPassword
         }
 }

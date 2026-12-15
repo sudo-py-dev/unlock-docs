@@ -7,41 +7,31 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import com.unlock.docs.utils.sanitizeCacheFileName
 import java.io.File
 
-private fun getFileName(context: android.content.Context, uri: Uri): String {
-    var result: String? = null
+private fun getDisplayName(context: android.content.Context, uri: Uri): String? {
     if (uri.scheme == "content") {
         val cursor = context.contentResolver.query(uri, null, null, null, null)
         try {
             if (cursor != null && cursor.moveToFirst()) {
                 val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (index != -1) {
-                    result = cursor.getString(index)
+                    return cursor.getString(index)
                 }
             }
-        } catch (e: Exception) {
-            // Log or ignore
+        } catch (_: Exception) {
         } finally {
             cursor?.close()
         }
     }
-    if (result.isNullOrBlank()) {
-        result = uri.path
-        val cut = result?.lastIndexOf('/') ?: -1
-        if (cut != -1) {
-            result = result?.substring(cut + 1)
-        }
-    }
-    return result?.ifBlank { null } ?: "temp_target_file"
+    return uri.lastPathSegment
 }
 
 private fun getMimeType(extensions: List<String>): String {
     if (extensions.size == 1) {
         return when (extensions[0].lowercase()) {
             "zip" -> "application/zip"
-            "rar" -> "application/x-rar-compressed"
-            "7z" -> "application/x-7z-compressed"
             "doc" -> "application/msword"
             "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             "xls" -> "application/vnd.ms-excel"
@@ -67,8 +57,16 @@ actual fun FilePicker(
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) {
                 try {
-                    val fileName = getFileName(context, uri)
-                    val file = File(context.cacheDir, fileName)
+                    val safeName = sanitizeCacheFileName(getDisplayName(context, uri))
+                    val file = File(context.cacheDir, safeName)
+                    // Ensure the resolved path stays inside the cache directory.
+                    val cacheRoot = context.cacheDir.canonicalFile
+                    if (!file.canonicalFile.path.startsWith(cacheRoot.path + File.separator) &&
+                        file.canonicalFile != cacheRoot
+                    ) {
+                        onFileSelected(null)
+                        return@rememberLauncherForActivityResult
+                    }
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         file.outputStream().use { output ->
                             input.copyTo(output)

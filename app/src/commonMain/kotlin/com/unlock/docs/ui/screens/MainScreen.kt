@@ -79,12 +79,15 @@ import com.unlock.docs.ui.theme.GlassTopBar
 import com.unlock.docs.utils.PatternGenerator
 import com.unlock.docs.utils.WordlistReader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.drop
 
 enum class AttackMode { PATTERN, WORDLIST }
 
@@ -129,6 +132,15 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
     var threadCount by remember { mutableStateOf(1f) }
 
     val coroutineScope = rememberCoroutineScope()
+    var attackJob by remember { mutableStateOf<Job?>(null) }
+
+    fun stopBruteForce() {
+        attackJob?.cancel()
+        attackJob = null
+        isRunning = false
+        speed = 0L
+        result = null
+    }
 
     fun startBruteForce(path: String, offset: Long) {
         isRunning = true
@@ -145,7 +157,8 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             wordlistPath?.let { WordlistReader.countPasswords(it) } ?: 0L
         }
 
-        coroutineScope.launch(Dispatchers.Default) {
+
+        attackJob = coroutineScope.launch(Dispatchers.Default) {
             val startTime = kotlinx.datetime.Clock.System.now().epochSeconds
             val lower = path.lowercase()
             val handler = if (lower.endsWith(".zip")) HandlerRegistry.zipHandler else HandlerRegistry.officeHandler
@@ -157,6 +170,8 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             }
 
             val engine = UnlockEngine(handler, path)
+            // Session offsets are always in base-password space (before rule expansion).
+            var baseProcessed = 0L
 
             val progressJob = launch {
                 var lastProgress = 0L
@@ -170,68 +185,95 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
 
                     if (SettingsManager.isSessionResumptionEnabled()) {
                         val now = kotlinx.datetime.Clock.System.now().epochSeconds
-                        if (now - lastSaveTime >= 10) { // Save every 10 seconds
-                            SessionManager.saveSession(path, currentMode.name, current)
+                        if (now - lastSaveTime >= 10) {
+                            SessionManager.saveSession(path, currentMode.name, offset + baseProcessed)
                             lastSaveTime = now
                         }
                     }
                 }
             }
 
-            val basePasswords =
-                if (currentMode == AttackMode.PATTERN) {
-                    PatternGenerator.generatePasswords(
-                        pattern,
-                        minLen.toIntOrNull() ?: 1,
-                        maxLen.toIntOrNull() ?: 4,
+            try {
+                val basePasswords =
+                    if (currentMode == AttackMode.PATTERN) {
+                        PatternGenerator.generatePasswords(
+                            pattern,
+                            minLen.toIntOrNull() ?: 1,
+                            maxLen.toIntOrNull() ?: 4,
+                        )
+                    } else {
+                        wordlistPath?.let { WordlistReader.readPasswords(it) }
+                            ?: kotlinx.coroutines.flow.emptyFlow()
+                    }
+
+                val droppedPasswords =
+                    if (offset > 0) {
+                        // Long-safe skip in base-password space.
+                        var skipped = 0L
+                        basePasswords.filter { _ ->
+                            if (skipped < offset) {
+                                skipped++
+                                false
+                            } else {
+                                true
+                            }
+                        }
+                    } else {
+                        basePasswords
+                    }
+
+                val countedBase = droppedPasswords.onEach { baseProcessed++ }
+
+                val passwords = if (SettingsManager.isAdvancedRulesEnabled()) {
+                    countedBase.flatMapConcat { word -> RuleEngine.applyRules(word).asFlow() }
+                } else {
+                    countedBase
+                }
+
+                val found = engine.unlock(passwords, concurrency = threadCount.toInt())
+                progressJob.cancel()
+
+                val endTime = kotlinx.datetime.Clock.System.now().epochSeconds
+                val duration = endTime - startTime
+
+                foundPassword = found
+                result =
+                    if (found != null) {
+                        "${strings.passwordFound} $found"
+                    } else {
+                        strings.passwordNotFound
+                    }
+
+                if (SettingsManager.isAuditLoggingEnabled()) {
+                    AuditLogger.logAttack(
+                        filePath = path,
+                        mode = currentMode.name,
+                        durationSeconds = duration,
+                        result = if (found != null) "FOUND" else "NOT FOUND"
                     )
-                } else {
-                    wordlistPath?.let { WordlistReader.readPasswords(it) }
-                        ?: kotlinx.coroutines.flow.emptyFlow()
                 }
 
-            val droppedPasswords = if (offset > 0) basePasswords.drop(offset.toInt()) else basePasswords
-
-            val passwords = if (SettingsManager.isAdvancedRulesEnabled()) {
-                droppedPasswords.flatMapConcat { word -> RuleEngine.applyRules(word).asFlow() }
-            } else {
-                droppedPasswords
-            }
-
-            val found = engine.unlock(passwords, concurrency = threadCount.toInt())
-            progressJob.cancel()
-
-            val endTime = kotlinx.datetime.Clock.System.now().epochSeconds
-            val duration = endTime - startTime
-
-            foundPassword = found
-            result =
-                if (found != null) {
-                    "${strings.passwordFound} $found"
-                } else {
-                    strings.passwordNotFound
+                if (SettingsManager.isNotificationsEnabled()) {
+                    NotificationManager.notifyCompletion(success = found != null)
                 }
 
-            if (SettingsManager.isAuditLoggingEnabled()) {
-                AuditLogger.logAttack(
-                    filePath = path,
-                    mode = currentMode.name,
-                    durationSeconds = duration,
-                    result = if (found != null) "FOUND" else "NOT FOUND"
-                )
-            }
+                if (found != null || offset + baseProcessed >= totalProgress) {
+                    SessionManager.clearSession(path)
+                } else if (SettingsManager.isSessionResumptionEnabled()) {
+                    SessionManager.saveSession(path, currentMode.name, offset + baseProcessed)
+                }
 
-            if (SettingsManager.isNotificationsEnabled()) {
-                NotificationManager.notifyCompletion(success = found != null)
+                showResultDialog = true
+            } catch (_: CancellationException) {
+                progressJob.cancel()
+                if (SettingsManager.isSessionResumptionEnabled()) {
+                    SessionManager.saveSession(path, currentMode.name, offset + baseProcessed)
+                }
+            } finally {
+                isRunning = false
+                speed = 0L
+                attackJob = null
             }
-            
-            if (found != null || offset + engine.progress.value >= totalProgress) {
-                SessionManager.clearSession(path)
-            }
-
-            isRunning = false
-            speed = 0L
-            showResultDialog = true
         }
     }
 
@@ -410,9 +452,10 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             )
 
             // Start Button
-            val isStartEnabled =
-                selectedPath != null && !isRunning &&
+            val canStart =
+                selectedPath != null &&
                     (currentMode == AttackMode.PATTERN || wordlistPath != null)
+            val isStartEnabled = isRunning || canStart
 
             AnimatedVisibility(
                 visible = isRunning,
@@ -432,8 +475,12 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
 
             GlassButton(
                 onClick = {
+                    if (isRunning) {
+                        stopBruteForce()
+                        return@GlassButton
+                    }
                     val path = selectedPath
-                    if (path != null && !isRunning) {
+                    if (path != null) {
                         val savedOffset = SessionManager.getSession(path)
                         if (SettingsManager.isSessionResumptionEnabled() && savedOffset != null && savedOffset > 0) {
                             pendingResumeOffset = savedOffset
@@ -501,7 +548,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
 
     FilePicker(
         show = showTargetPicker,
-        allowedExtensions = listOf("zip", "rar", "7z", "doc", "docx", "xls", "xlsx", "ppt", "pptx")
+        allowedExtensions = listOf("zip", "doc", "docx", "xls", "xlsx", "ppt", "pptx")
     ) { path ->
         showTargetPicker = false
         if (path != null) selectedPath = path
