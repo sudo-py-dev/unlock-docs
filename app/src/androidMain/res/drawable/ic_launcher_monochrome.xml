@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unlock Docs monochrome layer for Android 13+ themed icons (system tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M42,28 H62 L71,37 V75 A5,5 0 0 1 66,80 H42 A5,5 0 0 1 37,75 V33 A5,5 0 0 1 42,28 Z M46.3,60 V50.5 A7.7,7.7 0 0 1 61.7,50.5 V55.2 A2.1,2.1 0 0 1 57.5,55.2 V50.5 A3.5,3.5 0 0 0 50.5,50.5 V60 H46.3 Z M48.6,60 H59.4 A3.4,3.4 0 0 1 62.8,63.4 V70.8 A3.4,3.4 0 0 1 59.4,74.2 H48.6 A3.4,3.4 0 0 1 45.2,70.8 V63.4 A3.4,3.4 0 0 1 48.6,60 Z M53.08,67.38 L52.64,68.8 L55.36,68.8 L54.92,67.38 A2,2 0 1 0 53.08,67.38 Z"
+        android:fillType="evenOdd"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M63.3,28 L63.3,35.7 L71,35.7 Z"
+        android:fillColor="#99FFFFFF" />
+</vector>
