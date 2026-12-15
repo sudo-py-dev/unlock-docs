@@ -42,24 +42,47 @@ data class GlassColorTokens(
     val controlFillDisabled: Color,
     val onControl: Color,
     val onControlDisabled: Color,
+    val dialogFill: Color,
 )
 
 @Immutable
 data class GlassSpacingTokens(
-    val xxs: Dp = 2.dp,
+    /** 4/8 grid: 4, 8, 12, 16, 24, 32, 48 */
     val xs: Dp = 4.dp,
     val sm: Dp = 8.dp,
     val md: Dp = 12.dp,
     val lg: Dp = 16.dp,
-    val xl: Dp = 20.dp,
-    val xxl: Dp = 24.dp,
-    val xxxl: Dp = 32.dp,
+    val xl: Dp = 24.dp,
+    val xxl: Dp = 32.dp,
+    val xxxl: Dp = 48.dp,
+    /** Phone screen edge padding. */
     val screen: Dp = 16.dp,
+    /** Desktop / tablet screen edge padding. */
+    val screenDesktop: Dp = 24.dp,
+    val sectionGap: Dp = 24.dp,
+    val itemGap: Dp = 8.dp,
+    val itemGapLoose: Dp = 12.dp,
     val panelMaxWidth: Dp = 600.dp,
     val sheetMaxHeight: Dp = 400.dp,
     val controlHeight: Dp = 48.dp,
-    /** Shared horizontal inset for screen content columns. */
+    val rowHeight: Dp = 48.dp,
+    val touchTarget: Dp = 48.dp,
+    /** Shared horizontal inset for screen content columns (phone). */
     val contentInset: Dp = 16.dp,
+    val contentInsetDesktop: Dp = 24.dp,
+    val hairline: Dp = 1.dp,
+    val iconSm: Dp = 16.dp,
+    val iconMd: Dp = 20.dp,
+    val iconLg: Dp = 24.dp,
+    val switchTrackWidth: Dp = 48.dp,
+    val switchTrackHeight: Dp = 28.dp,
+    val switchThumb: Dp = 22.dp,
+    val switchPad: Dp = 3.dp,
+    val windowWidth: Dp = 800.dp,
+    val windowHeight: Dp = 600.dp,
+    val shotWindowSize: Dp = 900.dp,
+    /** Alias kept for call sites that used xxs as a tiny gap. */
+    val xxs: Dp = 4.dp,
 )
 
 @Immutable
@@ -97,7 +120,9 @@ data class GlassMotionTokens(
 data class GlassTypeTokens(
     val display: TextUnit = 28.sp,
     val title: TextUnit = 20.sp,
+    val titleMedium: TextUnit = 17.sp,
     val body: TextUnit = 15.sp,
+    val bodyMedium: TextUnit = 14.sp,
     val label: TextUnit = 13.sp,
     val caption: TextUnit = 11.sp,
 )
@@ -160,6 +185,7 @@ fun darkGlassColors(): GlassColorTokens =
         controlFillDisabled = Color(0x28FFFFFF),
         onControl = Color(0xFFF5F5F7),
         onControlDisabled = Color(0xFFB0B0B8),
+        dialogFill = Color(0xF21A1A1F),
     )
 
 fun lightGlassColors(): GlassColorTokens =
@@ -192,6 +218,7 @@ fun lightGlassColors(): GlassColorTokens =
         controlFillDisabled = Color(0xFFD0D0D4),
         onControl = Color(0xFFF5F5F7),
         onControlDisabled = Color(0xFF5C5C66),
+        dialogFill = Color(0xF5F7F7FA),
     )
 
 fun glassTokens(darkTheme: Boolean): GlassTokens =

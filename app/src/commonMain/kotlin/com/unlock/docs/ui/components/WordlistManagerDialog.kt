@@ -1,5 +1,8 @@
 package com.unlock.docs.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,23 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.foundation.clickable
-import com.unlock.docs.ui.theme.GlassCard
-import com.unlock.docs.ui.theme.GlassLevel
-import com.unlock.docs.ui.theme.LocalGlassTokens
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.unlock.docs.ui.theme.GlassLinearProgress
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,26 +28,38 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.unlock.docs.core.CuratedWordlist
 import com.unlock.docs.core.DefaultWordlists
 import com.unlock.docs.core.WordlistDownloader
+import com.unlock.docs.i18n.LocalStrings
+import com.unlock.docs.ui.theme.GlassButton
+import com.unlock.docs.ui.theme.GlassButtonStyle
+import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassIconButton
+import com.unlock.docs.ui.theme.GlassLevel
+import com.unlock.docs.ui.theme.LocalGlassTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun WordlistManagerDialog(
     onDismiss: () -> Unit,
     onWordlistSelected: (String) -> Unit,
 ) {
+    val strings = LocalStrings.current
     val tokens = LocalGlassTokens.current
     val colors = tokens.colors
     val space = tokens.spacing
 
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = onDismiss) {
         GlassCard(
-            modifier = Modifier.fillMaxWidth().padding(vertical = space.xxl),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = space.xxl)
+                    .background(colors.dialogFill, RoundedCornerShape(tokens.radii.md)),
             level = GlassLevel.Elevated,
         ) {
             Column(
@@ -62,12 +69,12 @@ fun WordlistManagerDialog(
                 Icon(
                     Icons.Default.CloudDownload,
                     contentDescription = null,
-                    modifier = Modifier.size(space.xxxl + space.sm),
                     tint = colors.iconPrimary,
+                    modifier = Modifier.height(space.xxxl + space.sm),
                 )
                 Spacer(Modifier.height(space.lg))
                 Text(
-                    "Curated Wordlists",
+                    strings.curatedWordlists,
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.textPrimary,
                 )
@@ -83,11 +90,10 @@ fun WordlistManagerDialog(
                 }
 
                 Spacer(Modifier.height(space.xxl))
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End),
-                ) {
-                    Text("Close", color = colors.textPrimary)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    GlassButton(onClick = onDismiss, style = GlassButtonStyle.Secondary) {
+                        Text(strings.close, color = colors.textPrimary)
+                    }
                 }
             }
         }
@@ -99,23 +105,21 @@ fun WordlistCard(
     wordlist: CuratedWordlist,
     onWordlistSelected: (String) -> Unit,
 ) {
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
     val coroutineScope = rememberCoroutineScope()
     var isDownloaded by remember { mutableStateOf(WordlistDownloader.isDownloaded(wordlist)) }
     var downloadProgress by remember { mutableStateOf<Float?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val tokens = LocalGlassTokens.current
-    val colors = tokens.colors
-    val space = tokens.spacing
-
     GlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = isDownloaded) {
-                if (isDownloaded) {
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = isDownloaded) {
                     WordlistDownloader.getLocalPath(wordlist)?.let { onWordlistSelected(it) }
-                }
-            },
+                },
         level = GlassLevel.Base,
     ) {
         Column(modifier = Modifier.padding(space.md).fillMaxWidth()) {
@@ -137,22 +141,24 @@ fun WordlistCard(
                 if (isDownloaded) {
                     Icon(Icons.Default.Done, contentDescription = "Downloaded", tint = colors.iconPrimary)
                 } else if (downloadProgress == null) {
-                    IconButton(onClick = {
-                        downloadProgress = 0f
-                        error = null
-                        coroutineScope.launch(Dispatchers.IO) {
-                            try {
-                                WordlistDownloader.downloadWordlist(wordlist).collect { progress ->
-                                    downloadProgress = progress
+                    GlassIconButton(
+                        onClick = {
+                            downloadProgress = 0f
+                            error = null
+                            coroutineScope.launch(Dispatchers.IO) {
+                                try {
+                                    WordlistDownloader.downloadWordlist(wordlist).collect { progress ->
+                                        downloadProgress = progress
+                                    }
+                                    isDownloaded = true
+                                    downloadProgress = null
+                                } catch (e: Exception) {
+                                    error = "Download failed: ${e.message}"
+                                    downloadProgress = null
                                 }
-                                isDownloaded = true
-                                downloadProgress = null
-                            } catch (e: Exception) {
-                                error = "Download failed: ${e.message}"
-                                downloadProgress = null
                             }
-                        }
-                    }) {
+                        },
+                    ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = "Download", tint = colors.iconPrimary)
                     }
                 }
@@ -160,8 +166,8 @@ fun WordlistCard(
 
             if (downloadProgress != null) {
                 Spacer(Modifier.height(space.sm))
-                LinearProgressIndicator(
-                    progress = { downloadProgress ?: 0f },
+                GlassLinearProgress(
+                    progress = downloadProgress ?: 0f,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

@@ -7,11 +7,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 
 enum class ThemeMode {
     SYSTEM,
@@ -52,15 +50,15 @@ private fun neutralDarkScheme(c: GlassColorTokens) =
 
 private fun neutralLightScheme(c: GlassColorTokens) =
     lightColorScheme(
-        primary = Color(0xFF3A3A40),
+        primary = c.controlFill,
         onPrimary = c.textInverse,
         primaryContainer = c.glassFillElevated,
         onPrimaryContainer = c.textPrimary,
-        secondary = Color(0xFF5C5C66),
+        secondary = c.textSecondary,
         onSecondary = c.textInverse,
         secondaryContainer = c.glassFillMuted,
         onSecondaryContainer = c.textSecondary,
-        tertiary = Color(0xFF8E8E96),
+        tertiary = c.textTertiary,
         onTertiary = c.textInverse,
         background = c.backdrop,
         onBackground = c.textPrimary,
@@ -91,7 +89,7 @@ private fun glassTypography(tokens: GlassTokens): Typography {
             TextStyle(
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 17.sp,
+                fontSize = tokens.type.titleMedium,
             ),
         bodyLarge =
             TextStyle(
@@ -103,7 +101,7 @@ private fun glassTypography(tokens: GlassTokens): Typography {
             TextStyle(
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Normal,
-                fontSize = 14.sp,
+                fontSize = tokens.type.bodyMedium,
             ),
         labelLarge =
             TextStyle(

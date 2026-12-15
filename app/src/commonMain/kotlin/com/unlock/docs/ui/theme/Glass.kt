@@ -91,10 +91,10 @@ fun GlassSurface(
                             end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
                         ),
                 )
-                .border(width = 1.dp, brush = SolidColor(c.border), shape = shape)
+                .border(width = tokens.spacing.hairline, brush = SolidColor(c.border), shape = shape)
                 .drawWithContent {
                     drawContent()
-                    val stroke = 1.dp.toPx()
+                    val stroke = tokens.spacing.hairline.toPx()
                     drawLine(
                         color = c.specular,
                         start = Offset(stroke, stroke),

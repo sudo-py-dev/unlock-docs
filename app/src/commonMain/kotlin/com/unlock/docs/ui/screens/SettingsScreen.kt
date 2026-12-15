@@ -1,6 +1,5 @@
 package com.unlock.docs.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,17 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,13 +29,17 @@ import com.unlock.docs.core.SettingsManager
 import com.unlock.docs.i18n.AppLanguage
 import com.unlock.docs.i18n.LocalStrings
 import com.unlock.docs.ui.theme.GlassBackdrop
-import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassDropdown
+import com.unlock.docs.ui.theme.GlassIconButton
+import com.unlock.docs.ui.theme.GlassNavigationRow
+import com.unlock.docs.ui.theme.GlassSectionCard
+import com.unlock.docs.ui.theme.GlassSegmentedControl
+import com.unlock.docs.ui.theme.GlassSwitchRow
 import com.unlock.docs.ui.theme.GlassTopBar
 import com.unlock.docs.ui.theme.LocalGlassTokens
 import com.unlock.docs.ui.theme.ThemeMode
 import com.unlock.docs.ui.theme.glassContentColumn
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     currentTheme: ThemeMode,
@@ -52,6 +47,7 @@ fun SettingsScreen(
     currentLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     onBack: () -> Unit,
+    onNavigateToAbout: () -> Unit,
 ) {
     val strings = LocalStrings.current
     val tokens = LocalGlassTokens.current
@@ -80,7 +76,7 @@ fun SettingsScreen(
                                     .padding(horizontal = space.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            IconButton(onClick = onBack) {
+                            GlassIconButton(onClick = onBack) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
                                     contentDescription = "Back",
@@ -110,188 +106,99 @@ fun SettingsScreen(
             ) {
                 Spacer(Modifier.height(space.lg))
 
-                var themeExpanded by remember { mutableStateOf(false) }
-                Column(modifier = Modifier.glassContentColumn(space)) {
-                ExposedDropdownMenuBox(
-                    expanded = themeExpanded,
-                    onExpandedChange = { themeExpanded = it },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    OutlinedTextField(
-                        value =
-                            when (currentTheme) {
+                GlassSectionCard(title = strings.appearance) {
+                    GlassSegmentedControl(
+                        options = ThemeMode.entries,
+                        selected = currentTheme,
+                        onSelected = onThemeChange,
+                        label = strings.themeMode,
+                        modifier = Modifier.fillMaxWidth(),
+                        optionLabel = { mode ->
+                            when (mode) {
                                 ThemeMode.LIGHT -> strings.light
                                 ThemeMode.DARK -> strings.dark
                                 ThemeMode.SYSTEM -> strings.system
-                            },
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(strings.themeMode, color = colors.textSecondary) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = themeExpanded)
+                            }
                         },
-                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                        modifier =
-                            Modifier
-                                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
-                                .fillMaxWidth(),
                     )
-                    ExposedDropdownMenu(
-                        expanded = themeExpanded,
-                        onDismissRequest = { themeExpanded = false },
-                    ) {
-                        ThemeMode.entries.forEach { mode ->
-                            val label =
-                                when (mode) {
-                                    ThemeMode.LIGHT -> strings.light
-                                    ThemeMode.DARK -> strings.dark
-                                    ThemeMode.SYSTEM -> strings.system
-                                }
-                            DropdownMenuItem(
-                                text = { Text(label, color = colors.textPrimary) },
-                                onClick = {
-                                    onThemeChange(mode)
-                                    themeExpanded = false
-                                },
-                            )
-                        }
-                    }
-                }
-                }
-
-                Spacer(Modifier.height(space.xxl))
-
-                var languageExpanded by remember { mutableStateOf(false) }
-                Column(modifier = Modifier.glassContentColumn(space)) {
-                ExposedDropdownMenuBox(
-                    expanded = languageExpanded,
-                    onExpandedChange = { languageExpanded = it },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    OutlinedTextField(
-                        value =
-                            if (currentLanguage == AppLanguage.SYSTEM) {
-                                strings.system
-                            } else {
-                                currentLanguage.displayName
-                            },
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(strings.language, color = colors.textSecondary) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = languageExpanded)
+                    GlassDropdown(
+                        value = currentLanguage,
+                        options = AppLanguage.entries,
+                        onValueChange = onLanguageChange,
+                        label = strings.language,
+                        modifier = Modifier.fillMaxWidth(),
+                        optionLabel = { lang ->
+                            if (lang == AppLanguage.SYSTEM) strings.system else lang.displayName
                         },
-                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                        modifier =
-                            Modifier
-                                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
-                                .fillMaxWidth(),
                     )
-                    ExposedDropdownMenu(
-                        expanded = languageExpanded,
-                        onDismissRequest = { languageExpanded = false },
-                    ) {
-                        AppLanguage.entries.forEach { lang ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (lang == AppLanguage.SYSTEM) strings.system else lang.displayName,
-                                        color = colors.textPrimary,
-                                    )
-                                },
-                                onClick = {
-                                    onLanguageChange(lang)
-                                    languageExpanded = false
-                                },
-                            )
-                        }
-                    }
-                }
                 }
 
-                Spacer(Modifier.height(space.xxxl))
+                Spacer(Modifier.height(space.sectionGap))
 
-                GlassCard(
-                    modifier = Modifier.glassContentColumn(space),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(space.lg).padding(bottom = space.md),
-                        verticalArrangement = Arrangement.spacedBy(space.lg),
-                    ) {
-                        Text(
-                            strings.advancedFeatures.uppercase(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.textSecondary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-
-                        var auditEnabled by remember { mutableStateOf(SettingsManager.isAuditLoggingEnabled()) }
-                        SettingsToggleRow(
-                            label = strings.auditLogging,
-                            checked = auditEnabled,
-                            onCheckedChange = {
-                                auditEnabled = it
-                                SettingsManager.setAuditLoggingEnabled(it)
-                            },
-                        )
-
-                        var notificationsEnabled by remember {
-                            mutableStateOf(SettingsManager.isNotificationsEnabled())
-                        }
-                        SettingsToggleRow(
-                            label = strings.notifications,
-                            checked = notificationsEnabled,
-                            onCheckedChange = {
-                                notificationsEnabled = it
-                                SettingsManager.setNotificationsEnabled(it)
-                            },
-                        )
-
-                        var advancedRulesEnabled by remember {
-                            mutableStateOf(SettingsManager.isAdvancedRulesEnabled())
-                        }
-                        SettingsToggleRow(
-                            label = strings.advancedRules,
-                            checked = advancedRulesEnabled,
-                            onCheckedChange = {
-                                advancedRulesEnabled = it
-                                SettingsManager.setAdvancedRulesEnabled(it)
-                            },
-                        )
-
-                        var sessionResumptionEnabled by remember {
-                            mutableStateOf(SettingsManager.isSessionResumptionEnabled())
-                        }
-                        SettingsToggleRow(
-                            label = strings.sessionResumption,
-                            checked = sessionResumptionEnabled,
-                            onCheckedChange = {
-                                sessionResumptionEnabled = it
-                                SettingsManager.setSessionResumptionEnabled(it)
-                            },
-                        )
+                GlassSectionCard(title = strings.recovery) {
+                    var advancedRulesEnabled by remember {
+                        mutableStateOf(SettingsManager.isAdvancedRulesEnabled())
                     }
+                    GlassSwitchRow(
+                        label = strings.advancedRules,
+                        checked = advancedRulesEnabled,
+                        onCheckedChange = {
+                            advancedRulesEnabled = it
+                            SettingsManager.setAdvancedRulesEnabled(it)
+                        },
+                    )
+                    var sessionResumptionEnabled by remember {
+                        mutableStateOf(SettingsManager.isSessionResumptionEnabled())
+                    }
+                    GlassSwitchRow(
+                        label = strings.sessionResumption,
+                        checked = sessionResumptionEnabled,
+                        onCheckedChange = {
+                            sessionResumptionEnabled = it
+                            SettingsManager.setSessionResumptionEnabled(it)
+                        },
+                    )
+                }
+
+                Spacer(Modifier.height(space.sectionGap))
+
+                GlassSectionCard(title = strings.privacyLogging) {
+                    var auditEnabled by remember {
+                        mutableStateOf(SettingsManager.isAuditLoggingEnabled())
+                    }
+                    GlassSwitchRow(
+                        label = strings.auditLogging,
+                        checked = auditEnabled,
+                        onCheckedChange = {
+                            auditEnabled = it
+                            SettingsManager.setAuditLoggingEnabled(it)
+                        },
+                    )
+                    var notificationsEnabled by remember {
+                        mutableStateOf(SettingsManager.isNotificationsEnabled())
+                    }
+                    GlassSwitchRow(
+                        label = strings.notifications,
+                        checked = notificationsEnabled,
+                        onCheckedChange = {
+                            notificationsEnabled = it
+                            SettingsManager.setNotificationsEnabled(it)
+                        },
+                    )
+                }
+
+                Spacer(Modifier.height(space.sectionGap))
+
+                GlassSectionCard(title = strings.about) {
+                    GlassNavigationRow(
+                        title = strings.about,
+                        subtitle = strings.version,
+                        onClick = onNavigateToAbout,
+                    )
                 }
 
                 Spacer(Modifier.height(space.xxxl))
             }
         }
-    }
-}
-
-@Composable
-private fun SettingsToggleRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val colors = LocalGlassTokens.current.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = colors.textPrimary)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

@@ -32,24 +32,19 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import com.unlock.docs.ui.theme.GlassButton
+import com.unlock.docs.ui.theme.GlassButtonStyle
+import com.unlock.docs.ui.theme.GlassDialog
+import com.unlock.docs.ui.theme.GlassIconButton
+import com.unlock.docs.ui.theme.GlassLinearProgress
+import com.unlock.docs.ui.theme.GlassSlider
+import com.unlock.docs.ui.theme.GlassTabRow
+import com.unlock.docs.ui.theme.GlassTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +59,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.Speed
@@ -81,9 +75,6 @@ import com.unlock.docs.ui.components.FilePicker
 import com.unlock.docs.ui.theme.GlassCard
 import com.unlock.docs.ui.theme.GlassLevel
 import com.unlock.docs.ui.theme.LocalGlassTokens
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.SliderDefaults
 import com.unlock.docs.ui.theme.glassContentColumn
 import com.unlock.docs.ui.theme.GlassTopBar
 import com.unlock.docs.utils.PatternGenerator
@@ -98,7 +89,7 @@ import kotlinx.coroutines.flow.drop
 
 enum class AttackMode { PATTERN, WORDLIST }
 
-@OptIn(ExperimentalMaterial3Api::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @Composable
 fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) {
     val strings = LocalStrings.current
@@ -271,14 +262,14 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = onNavigateToAbout) {
+                            GlassIconButton(onClick = onNavigateToAbout) {
                                 Icon(
                                     Icons.Default.Info,
                                     contentDescription = strings.about,
                                     tint = colors.iconPrimary,
                                 )
                             }
-                            IconButton(onClick = onNavigateToSettings) {
+                            GlassIconButton(onClick = onNavigateToSettings) {
                                 Icon(
                                     Icons.Default.Settings,
                                     contentDescription = strings.settings,
@@ -302,14 +293,14 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             verticalArrangement = Arrangement.spacedBy(space.lg),
         ) {
             // Target File Selection Card
-            OutlinedTextField(
+            GlassTextField(
                 value = selectedPath ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text(strings.selectFile, color = colors.textSecondary) },
-                placeholder = { Text(strings.fileNotSelected, color = colors.textTertiary) },
-                trailingIcon = {
-                    IconButton(onClick = { showTargetPicker = true }) {
+                label = strings.selectFile,
+                placeholder = strings.fileNotSelected,
+                trailing = {
+                    GlassIconButton(onClick = { showTargetPicker = true }) {
                         Icon(Icons.Default.Folder, contentDescription = "Select File", tint = colors.iconPrimary)
                     }
                 },
@@ -317,49 +308,14 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             )
 
             // Attack Mode Selection
-            TabRow(
-                selectedTabIndex = currentMode.ordinal,
-                modifier = Modifier.glassContentColumn(space),
-                containerColor = Color.Transparent,
-                contentColor = colors.textPrimary,
-                indicator = { tabPositions ->
-                    if (currentMode.ordinal < tabPositions.size) {
-                        TabRowDefaults.SecondaryIndicator(
-                            modifier = Modifier.tabIndicatorOffset(tabPositions[currentMode.ordinal]),
-                            height = space.xs,
-                            color = colors.tabIndicator,
-                        )
-                    }
+            GlassTabRow(
+                tabs = listOf(strings.patternMode, strings.wordlistMode),
+                selectedIndex = currentMode.ordinal,
+                onSelected = { index ->
+                    currentMode = AttackMode.entries[index]
                 },
-                divider = {},
-            ) {
-                Tab(
-                    selected = currentMode == AttackMode.PATTERN,
-                    onClick = { currentMode = AttackMode.PATTERN },
-                    selectedContentColor = colors.textPrimary,
-                    unselectedContentColor = colors.textSecondary,
-                    text = {
-                        Text(
-                            strings.patternMode,
-                            fontWeight = if (currentMode == AttackMode.PATTERN) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (currentMode == AttackMode.PATTERN) colors.textPrimary else colors.textSecondary,
-                        )
-                    },
-                )
-                Tab(
-                    selected = currentMode == AttackMode.WORDLIST,
-                    onClick = { currentMode = AttackMode.WORDLIST },
-                    selectedContentColor = colors.textPrimary,
-                    unselectedContentColor = colors.textSecondary,
-                    text = {
-                        Text(
-                            strings.wordlistMode,
-                            fontWeight = if (currentMode == AttackMode.WORDLIST) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (currentMode == AttackMode.WORDLIST) colors.textPrimary else colors.textSecondary,
-                        )
-                    },
-                )
-            }
+                modifier = Modifier.glassContentColumn(space),
+            )
 
             // Attack Configuration Card
             GlassCard(modifier = Modifier.glassContentColumn(space).animateContentSize()) {
@@ -379,105 +335,74 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     label = "Attack Mode Transition"
                 ) { mode ->
                     Column(
-                        modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(space.md),
+                        modifier = Modifier.padding(space.lg).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(space.itemGapLoose),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         if (mode == AttackMode.PATTERN) {
-                            OutlinedTextField(
+                            GlassTextField(
                                 value = pattern,
                                 onValueChange = { pattern = it },
-                                label = { Text(strings.patternMode, color = colors.textSecondary) },
+                                label = strings.patternMode,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedTextField(
+                            Row(horizontalArrangement = Arrangement.spacedBy(space.itemGapLoose)) {
+                                GlassTextField(
                                     value = minLen,
                                     onValueChange = { minLen = it },
-                                    label = { Text(strings.minLength, color = colors.textSecondary) },
+                                    label = strings.minLength,
                                     modifier = Modifier.weight(1f),
-                                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                                 )
-                                OutlinedTextField(
+                                GlassTextField(
                                     value = maxLen,
                                     onValueChange = { maxLen = it },
-                                    label = { Text(strings.maxLength, color = colors.textSecondary) },
+                                    label = strings.maxLength,
                                     modifier = Modifier.weight(1f),
-                                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                                 )
                             }
                         } else {
-                            // Wordlist Configuration
-                            var wordlistDropdownExpanded by remember { mutableStateOf(false) }
-                            @OptIn(ExperimentalMaterial3Api::class)
-                            ExposedDropdownMenuBox(
-                                expanded = wordlistDropdownExpanded,
-                                onExpandedChange = { wordlistDropdownExpanded = it },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                OutlinedTextField(
-                                    value = wordlistPath ?: strings.fileNotSelected,
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text(strings.wordlistMode, color = colors.textSecondary) },
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = wordlistDropdownExpanded) },
-                                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                                    modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
-                                )
-                                ExposedDropdownMenu(
-                                    expanded = wordlistDropdownExpanded,
-                                    onDismissRequest = { wordlistDropdownExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(strings.localFile, color = colors.textPrimary) },
-                                        onClick = { 
-                                            wordlistDropdownExpanded = false
-                                            showWordlistPicker = true 
-                                        },
-                                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null, tint = colors.iconSecondary) }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(strings.download, color = colors.textPrimary) },
-                                        onClick = { 
-                                            wordlistDropdownExpanded = false
-                                            showWordlistManager = true 
-                                        },
-                                        leadingIcon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = colors.iconSecondary) }
-                                    )
-                                }
-                            }
+                            GlassTextField(
+                                value = wordlistPath ?: "",
+                                onValueChange = {},
+                                readOnly = true,
+                                label = strings.wordlistMode,
+                                placeholder = strings.fileNotSelected,
+                                modifier = Modifier.fillMaxWidth(),
+                                trailing = {
+                                    Row {
+                                        GlassIconButton(onClick = { showWordlistPicker = true }) {
+                                            Icon(
+                                                Icons.Default.Folder,
+                                                contentDescription = strings.localFile,
+                                                tint = colors.iconPrimary,
+                                                modifier = Modifier.size(space.iconMd),
+                                            )
+                                        }
+                                        GlassIconButton(onClick = { showWordlistManager = true }) {
+                                            Icon(
+                                                Icons.Default.CloudDownload,
+                                                contentDescription = strings.download,
+                                                tint = colors.iconPrimary,
+                                                modifier = Modifier.size(space.iconMd),
+                                            )
+                                        }
+                                    }
+                                },
+                            )
                         }
                     }
                 }
             }
 
             // Thread Selection
-            Column(
+            GlassSlider(
+                value = threadCount,
+                onValueChange = { threadCount = it },
+                valueRange = 1f..8f,
+                steps = 6,
+                label = "${strings.threads}: ${threadCount.toInt()}",
                 modifier = Modifier.glassContentColumn(space),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    "${strings.threads}: ${threadCount.toInt()}",
-                    style = MaterialTheme.typography.bodyLarge.copy(color = Color.Unspecified),
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                )
-                Slider(
-                    value = threadCount,
-                    onValueChange = { threadCount = it },
-                    valueRange = 1f..8f,
-                    steps = 6,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors =
-                        SliderDefaults.colors(
-                            thumbColor = colors.sliderThumb,
-                            activeTrackColor = colors.sliderActive,
-                            inactiveTrackColor = colors.sliderTrack,
-                            activeTickColor = colors.textTertiary,
-                            inactiveTickColor = colors.textTertiary,
-                        ),
-                )
-            }
+            )
 
             // Start Button
             val isStartEnabled =
@@ -500,7 +425,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                 )
             }
 
-            Button(
+            GlassButton(
                 onClick = {
                     val path = selectedPath
                     if (path != null && !isRunning) {
@@ -509,20 +434,13 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                             pendingResumeOffset = savedOffset
                             showResumeDialog = true
                         } else {
-                            // Start fresh
                             startBruteForce(path, 0L)
                         }
                     }
                 },
                 enabled = isStartEnabled,
-                modifier = Modifier.glassContentColumn(space).height(space.controlHeight),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = colors.controlFill,
-                        contentColor = colors.onControl,
-                        disabledContainerColor = colors.controlFillDisabled,
-                        disabledContentColor = colors.onControlDisabled,
-                    ),
+                style = GlassButtonStyle.Primary,
+                modifier = Modifier.glassContentColumn(space).fillMaxWidth(),
             ) {
                 Text(
                     if (isRunning) strings.stopBruteForce else strings.startBruteForce,
@@ -534,58 +452,45 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
     }
 
     if (showResumeDialog) {
-        androidx.compose.material3.AlertDialog(
+        GlassDialog(
             onDismissRequest = { showResumeDialog = false },
-            title = { Text("Resume Session?") },
-            text = { Text("A previous session was found for this file. Would you like to resume from $pendingResumeOffset?") },
-            confirmButton = {
-                Button(onClick = {
-                    showResumeDialog = false
-                    selectedPath?.let { startBruteForce(it, pendingResumeOffset) }
-                }) {
-                    Text("Resume")
+            title = "Resume Session?",
+            text = "A previous session was found for this file. Would you like to resume from $pendingResumeOffset?",
+            confirmLabel = "Resume",
+            onConfirm = {
+                showResumeDialog = false
+                selectedPath?.let { startBruteForce(it, pendingResumeOffset) }
+            },
+            dismissLabel = "Restart",
+            onDismiss = {
+                showResumeDialog = false
+                selectedPath?.let {
+                    SessionManager.clearSession(it)
+                    startBruteForce(it, 0L)
                 }
             },
-            dismissButton = {
-                Button(onClick = {
-                    showResumeDialog = false
-                    selectedPath?.let { 
-                        SessionManager.clearSession(it)
-                        startBruteForce(it, 0L) 
-                    }
-                }) {
-                    Text("Restart")
-                }
-            }
         )
     }
 
     if (showResultDialog) {
-        androidx.compose.material3.AlertDialog(
+        val success = result?.startsWith(strings.passwordFound) == true
+        GlassDialog(
             onDismissRequest = { showResultDialog = false },
-            title = { Text(strings.appName) },
-            text = { 
-                Text(
-                    text = result ?: "",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (result?.startsWith(strings.passwordFound) == true) colors.textPrimary else colors.danger
-                )
-            },
-            confirmButton = {
-                Button(onClick = { showResultDialog = false }) {
-                    Text("OK")
-                }
-            },
-            dismissButton = {
+            title = strings.appName,
+            text = result ?: "",
+            confirmLabel = "OK",
+            onConfirm = { showResultDialog = false },
+            dismissLabel = if (foundPassword != null) strings.copy else null,
+            onDismiss =
                 if (foundPassword != null) {
-                    Button(onClick = {
+                    {
                         clipboardManager.setText(AnnotatedString(foundPassword!!))
                         showResultDialog = false
-                    }) {
-                        Text(strings.copy)
                     }
-                }
-            }
+                } else {
+                    null
+                },
+            emphasizeText = !success,
         )
     }
 
@@ -708,23 +613,14 @@ private fun ProgressCard(
             }
 
             if (totalProgress > 0) {
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(space.md)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(space.xs)),
-                    color = colors.textPrimary,
-                    trackColor = colors.glassFillMuted
+                GlassLinearProgress(
+                    progress = animatedProgress,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(space.md)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(space.xs)),
-                    color = colors.textPrimary,
-                    trackColor = colors.glassFillMuted
+                GlassLinearProgress(
+                    progress = 0.35f,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -759,7 +655,7 @@ private fun ProgressCard(
 
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
+                        .width(space.hairline)
                         .height(space.xxxl)
                         .background(colors.border)
                 )
@@ -792,7 +688,7 @@ private fun ProgressCard(
 
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
+                        .width(space.hairline)
                         .height(space.xxxl)
                         .background(colors.border)
                 )
