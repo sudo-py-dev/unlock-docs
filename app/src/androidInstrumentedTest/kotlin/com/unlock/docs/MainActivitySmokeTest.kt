@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -47,13 +48,15 @@ class MainActivitySmokeTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("unlock docs").assertIsDisplayed()
         composeRule.onNodeWithText("select file").assertIsDisplayed()
-        composeRule.onNodeWithText("pattern").assertIsDisplayed()
+        // "pattern" appears on the tab and as the charset field label in pattern mode.
+        composeRule.onAllNodesWithText("pattern")[0].assertIsDisplayed()
         composeRule.onNodeWithText("wordlist").assertIsDisplayed()
         composeRule.onNodeWithText("start").assertIsDisplayed()
         // Start stays disabled until a file (and wordlist, in wordlist mode) is chosen.
         composeRule.onNodeWithText("start").assertIsNotEnabled()
         composeRule.onNodeWithContentDescription("settings").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("about").assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Select File")[0].assertIsDisplayed()
     }
 
     @Test
