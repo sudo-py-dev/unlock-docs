@@ -4,13 +4,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
 actual object WordlistDownloader {
+    /** Refuse downloads larger than 3× the curated expected size (minimum 1 MiB). */
+    internal fun maxBytesFor(wordlist: CuratedWordlist): Long {
+        val expected = (wordlist.expectedSizeMb * 1024f * 1024f).toLong()
+        return (expected * 3).coerceAtLeast(1L * 1024L * 1024L)
+    }
+
     private val cacheDir by lazy {
         val userHome = System.getProperty("user.home")
         val dir = File(userHome, ".unlockdocs/wordlists")
@@ -38,48 +43,64 @@ actual object WordlistDownloader {
         flow {
             val file = getFile(wordlist)
             if (file.exists()) {
-                    emit(1.0f)
-                    return@flow
+                emit(1.0f)
+                return@flow
+            }
+
+            var connection: HttpURLConnection? = null
+            var outputStream: FileOutputStream? = null
+            try {
+                val url = URL(wordlist.url)
+                if (url.protocol != "https") {
+                    throw Exception("Wordlist URL must use HTTPS")
+                }
+                connection = url.openConnection() as HttpURLConnection
+                connection.instanceFollowRedirects = true
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("User-Agent", "UnlockDocs/1.3 (+https://github.com/sudo-py-dev/unlock-docs)")
+                connection.connect()
+
+                val finalUrl = connection.url
+                if (finalUrl == null || finalUrl.protocol != "https") {
+                    throw Exception("Wordlist redirect left HTTPS")
+                }
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                    throw Exception("Server returned HTTP ${connection.responseCode} ${connection.responseMessage}")
                 }
 
-                var connection: HttpURLConnection? = null
-                var outputStream: FileOutputStream? = null
-                try {
-                    val url = URL(wordlist.url)
-                    connection = url.openConnection() as HttpURLConnection
-                    connection.requestMethod = "GET"
-                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
-                    connection.connect()
-
-                    if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                        throw Exception("Server returned HTTP ${connection.responseCode} ${connection.responseMessage}")
-                    }
-
-                    val fileLength = connection.contentLength
-                    val inputStream = connection.inputStream
-                    outputStream = FileOutputStream(file)
-
-                    val data = ByteArray(4096)
-                    var total: Long = 0
-                    var count: Int
-
-                    emit(0.0f)
-
-                    while (inputStream.read(data).also { count = it } != -1) {
-                        total += count
-                        outputStream.write(data, 0, count)
-                        if (fileLength > 0) {
-                            emit((total.toFloat() / fileLength.toFloat()))
-                        }
-                    }
-
-                    emit(1.0f)
-                } catch (e: Exception) {
-                    if (file.exists()) file.delete()
-                    throw e
-                } finally {
-                    outputStream?.close()
-                    connection?.disconnect()
+                val maxBytes = maxBytesFor(wordlist)
+                val fileLength = connection.contentLengthLong
+                if (fileLength > maxBytes) {
+                    throw Exception("Wordlist Content-Length exceeds size limit")
                 }
+
+                val inputStream = connection.inputStream
+                outputStream = FileOutputStream(file)
+
+                val data = ByteArray(4096)
+                var total: Long = 0
+                var count: Int
+
+                emit(0.0f)
+
+                while (inputStream.read(data).also { count = it } != -1) {
+                    total += count
+                    if (total > maxBytes) {
+                        throw Exception("Wordlist exceeds size limit of $maxBytes bytes")
+                    }
+                    outputStream.write(data, 0, count)
+                    if (fileLength > 0) {
+                        emit((total.toFloat() / fileLength.toFloat()).coerceAtMost(1.0f))
+                    }
+                }
+
+                emit(1.0f)
+            } catch (e: Exception) {
+                if (file.exists()) file.delete()
+                throw e
+            } finally {
+                outputStream?.close()
+                connection?.disconnect()
+            }
         }.flowOn(Dispatchers.IO)
 }
