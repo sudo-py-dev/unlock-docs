@@ -49,7 +49,7 @@ kotlin {
             kotlin.srcDir("src/jvmMain/kotlin")
             dependencies {
                 implementation("net.lingala.zip4j:zip4j:2.11.5")
-                implementation("org.apache.poi:poi-ooxml:5.2.5")
+                implementation("org.apache.poi:poi-ooxml:5.4.1")
                 implementation(compose.uiTooling)
                 implementation("androidx.activity:activity-compose:1.8.2")
             }
@@ -58,7 +58,7 @@ kotlin {
             kotlin.srcDir("src/jvmMain/kotlin")
             dependencies {
                 implementation("net.lingala.zip4j:zip4j:2.11.5")
-                implementation("org.apache.poi:poi-ooxml:5.2.5")
+                implementation("org.apache.poi:poi-ooxml:5.4.1")
                 implementation(compose.desktop.currentOs)
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.0")
             }
@@ -68,11 +68,11 @@ kotlin {
 
 android {
     namespace = "com.unlock.docs.unlockdocs"
-    compileSdk = 34
+    compileSdk = 35
     defaultConfig {
         applicationId = "com.unlock.docs.unlockdocs"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = (rootProject.findProperty("app.versionCode") as String?)?.toIntOrNull() ?: 130
         versionName = (rootProject.findProperty("app.version") as String?) ?: "1.3.0"
     }

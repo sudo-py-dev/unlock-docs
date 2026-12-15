@@ -8,6 +8,6 @@ object AppInfo {
         "Compose Multiplatform" to "JetBrains",
         "Kotlinx Coroutines" to "JetBrains",
         "Zip4j" to "2.11.5",
-        "Apache POI" to "5.2.5",
+        "Apache POI" to "5.4.1",
     )
 }
