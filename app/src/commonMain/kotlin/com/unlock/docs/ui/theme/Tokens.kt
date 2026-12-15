@@ -34,6 +34,14 @@ data class GlassColorTokens(
     val overlay: Color,
     val success: Color,
     val danger: Color,
+    val sliderTrack: Color,
+    val sliderActive: Color,
+    val sliderThumb: Color,
+    val tabIndicator: Color,
+    val controlFill: Color,
+    val controlFillDisabled: Color,
+    val onControl: Color,
+    val onControlDisabled: Color,
 )
 
 @Immutable
@@ -49,6 +57,9 @@ data class GlassSpacingTokens(
     val screen: Dp = 16.dp,
     val panelMaxWidth: Dp = 600.dp,
     val sheetMaxHeight: Dp = 400.dp,
+    val controlHeight: Dp = 48.dp,
+    /** Shared horizontal inset for screen content columns. */
+    val contentInset: Dp = 16.dp,
 )
 
 @Immutable
@@ -123,8 +134,8 @@ fun darkGlassColors(): GlassColorTokens =
     GlassColorTokens(
         backdrop = Color(0xFF0B0B0D),
         backdropGlow = Color(0xFF1A1A1F),
-        glassFill = Color(0x24FFFFFF),
-        glassFillElevated = Color(0x38FFFFFF),
+        glassFill = Color(0x1FFFFFFF),
+        glassFillElevated = Color(0x2AFFFFFF),
         glassFillMuted = Color(0x14FFFFFF),
         border = Color(0x28FFFFFF),
         specular = Color(0x59FFFFFF),
@@ -141,6 +152,14 @@ fun darkGlassColors(): GlassColorTokens =
         overlay = Color(0x99000000),
         success = Color(0xFFD0D0D4),
         danger = Color(0xFFE8E8EA),
+        sliderTrack = Color(0x55FFFFFF),
+        sliderActive = Color(0xFFF5F5F7),
+        sliderThumb = Color(0xFFFFFFFF),
+        tabIndicator = Color(0xFFF5F5F7),
+        controlFill = Color(0x47FFFFFF),
+        controlFillDisabled = Color(0x28FFFFFF),
+        onControl = Color(0xFFF5F5F7),
+        onControlDisabled = Color(0xFFB0B0B8),
     )
 
 fun lightGlassColors(): GlassColorTokens =
@@ -165,6 +184,14 @@ fun lightGlassColors(): GlassColorTokens =
         overlay = Color(0x66000000),
         success = Color(0xFF3A3A40),
         danger = Color(0xFF2C2C30),
+        sliderTrack = Color(0x33000000),
+        sliderActive = Color(0xFF3A3A40),
+        sliderThumb = Color(0xFF1C1C1E),
+        tabIndicator = Color(0xFF1C1C1E),
+        controlFill = Color(0xFF2C2C30),
+        controlFillDisabled = Color(0xFFD0D0D4),
+        onControl = Color(0xFFF5F5F7),
+        onControlDisabled = Color(0xFF5C5C66),
     )
 
 fun glassTokens(darkTheme: Boolean): GlassTokens =

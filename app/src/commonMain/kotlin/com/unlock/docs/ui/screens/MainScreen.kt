@@ -50,8 +50,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,6 +81,11 @@ import com.unlock.docs.ui.components.FilePicker
 import com.unlock.docs.ui.theme.GlassCard
 import com.unlock.docs.ui.theme.GlassLevel
 import com.unlock.docs.ui.theme.LocalGlassTokens
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.SliderDefaults
+import com.unlock.docs.ui.theme.glassContentColumn
+import com.unlock.docs.ui.theme.GlassTopBar
 import com.unlock.docs.utils.PatternGenerator
 import com.unlock.docs.utils.WordlistReader
 import kotlinx.coroutines.Dispatchers
@@ -245,37 +248,47 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        strings.appName,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary,
-                    )
-                },
-                actions = {
-                    IconButton(onClick = onNavigateToAbout) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = strings.about,
-                            tint = colors.iconPrimary,
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = space.contentInset, vertical = space.sm),
+            ) {
+                GlassTopBar(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(tokens.spacing.controlHeight + space.sm)
+                                .padding(horizontal = space.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            strings.appName,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                            style = MaterialTheme.typography.titleMedium,
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onNavigateToAbout) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = strings.about,
+                                    tint = colors.iconPrimary,
+                                )
+                            }
+                            IconButton(onClick = onNavigateToSettings) {
+                                Icon(
+                                    Icons.Default.Settings,
+                                    contentDescription = strings.settings,
+                                    tint = colors.iconPrimary,
+                                )
+                            }
+                        }
                     }
-                    IconButton(onClick = onNavigateToSettings) {
-                        Icon(
-                            Icons.Default.Settings,
-                            contentDescription = strings.settings,
-                            tint = colors.iconPrimary,
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.glassFillElevated,
-                        titleContentColor = colors.textPrimary,
-                        actionIconContentColor = colors.iconPrimary,
-                    ),
-            )
+                }
+            }
         },
     ) { paddingValues ->
         Column(
@@ -284,7 +297,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     .fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(space.screen),
+                    .padding(horizontal = space.contentInset, vertical = space.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(space.lg),
         ) {
@@ -293,35 +306,63 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                 value = selectedPath ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text(strings.selectFile) },
-                placeholder = { Text(strings.fileNotSelected) },
+                label = { Text(strings.selectFile, color = colors.textSecondary) },
+                placeholder = { Text(strings.fileNotSelected, color = colors.textTertiary) },
                 trailingIcon = {
                     IconButton(onClick = { showTargetPicker = true }) {
-                        Icon(Icons.Default.Folder, contentDescription = "Select File", tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.Folder, contentDescription = "Select File", tint = colors.iconPrimary)
                     }
                 },
-                modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth().animateContentSize(),
+                modifier = Modifier.glassContentColumn(space).animateContentSize(),
             )
 
             // Attack Mode Selection
             TabRow(
                 selectedTabIndex = currentMode.ordinal,
-                modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth(),
+                modifier = Modifier.glassContentColumn(space),
+                containerColor = Color.Transparent,
+                contentColor = colors.textPrimary,
+                indicator = { tabPositions ->
+                    if (currentMode.ordinal < tabPositions.size) {
+                        TabRowDefaults.SecondaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(tabPositions[currentMode.ordinal]),
+                            height = space.xs,
+                            color = colors.tabIndicator,
+                        )
+                    }
+                },
+                divider = {},
             ) {
                 Tab(
                     selected = currentMode == AttackMode.PATTERN,
                     onClick = { currentMode = AttackMode.PATTERN },
-                    text = { Text(strings.patternMode, fontWeight = FontWeight.SemiBold) },
+                    selectedContentColor = colors.textPrimary,
+                    unselectedContentColor = colors.textSecondary,
+                    text = {
+                        Text(
+                            strings.patternMode,
+                            fontWeight = if (currentMode == AttackMode.PATTERN) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (currentMode == AttackMode.PATTERN) colors.textPrimary else colors.textSecondary,
+                        )
+                    },
                 )
                 Tab(
                     selected = currentMode == AttackMode.WORDLIST,
                     onClick = { currentMode = AttackMode.WORDLIST },
-                    text = { Text(strings.wordlistMode, fontWeight = FontWeight.SemiBold) },
+                    selectedContentColor = colors.textPrimary,
+                    unselectedContentColor = colors.textSecondary,
+                    text = {
+                        Text(
+                            strings.wordlistMode,
+                            fontWeight = if (currentMode == AttackMode.WORDLIST) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (currentMode == AttackMode.WORDLIST) colors.textPrimary else colors.textSecondary,
+                        )
+                    },
                 )
             }
 
             // Attack Configuration Card
-            GlassCard(modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth().animateContentSize()) {
+            GlassCard(modifier = Modifier.glassContentColumn(space).animateContentSize()) {
                 AnimatedContent(
                     targetState = currentMode,
                     transitionSpec = {
@@ -346,21 +387,21 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                             OutlinedTextField(
                                 value = pattern,
                                 onValueChange = { pattern = it },
-                                label = { Text(strings.patternMode) },
+                                label = { Text(strings.patternMode, color = colors.textSecondary) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedTextField(
                                     value = minLen,
                                     onValueChange = { minLen = it },
-                                    label = { Text(strings.minLength) },
+                                    label = { Text(strings.minLength, color = colors.textSecondary) },
                                     modifier = Modifier.weight(1f),
                                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                                 )
                                 OutlinedTextField(
                                     value = maxLen,
                                     onValueChange = { maxLen = it },
-                                    label = { Text(strings.maxLength) },
+                                    label = { Text(strings.maxLength, color = colors.textSecondary) },
                                     modifier = Modifier.weight(1f),
                                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                                 )
@@ -378,7 +419,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                                     value = wordlistPath ?: strings.fileNotSelected,
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text(strings.wordlistMode) },
+                                    label = { Text(strings.wordlistMode, color = colors.textSecondary) },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = wordlistDropdownExpanded) },
                                     colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                                     modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
@@ -388,20 +429,20 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                                     onDismissRequest = { wordlistDropdownExpanded = false }
                                 ) {
                                     DropdownMenuItem(
-                                        text = { Text(strings.localFile) },
+                                        text = { Text(strings.localFile, color = colors.textPrimary) },
                                         onClick = { 
                                             wordlistDropdownExpanded = false
                                             showWordlistPicker = true 
                                         },
-                                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) }
+                                        leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null, tint = colors.iconSecondary) }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text(strings.download) },
+                                        text = { Text(strings.download, color = colors.textPrimary) },
                                         onClick = { 
                                             wordlistDropdownExpanded = false
                                             showWordlistManager = true 
                                         },
-                                        leadingIcon = { Icon(Icons.Default.CloudDownload, contentDescription = null) }
+                                        leadingIcon = { Icon(Icons.Default.CloudDownload, contentDescription = null, tint = colors.iconSecondary) }
                                     )
                                 }
                             }
@@ -412,16 +453,29 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
 
             // Thread Selection
             Column(
-                modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.glassContentColumn(space),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("${strings.threads}: ${threadCount.toInt()}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${strings.threads}: ${threadCount.toInt()}",
+                    style = MaterialTheme.typography.bodyLarge.copy(color = Color.Unspecified),
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary,
+                )
                 Slider(
                     value = threadCount,
                     onValueChange = { threadCount = it },
                     valueRange = 1f..8f,
                     steps = 6,
-                    modifier = Modifier.fillMaxWidth(0.8f),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors =
+                        SliderDefaults.colors(
+                            thumbColor = colors.sliderThumb,
+                            activeTrackColor = colors.sliderActive,
+                            inactiveTrackColor = colors.sliderTrack,
+                            activeTickColor = colors.textTertiary,
+                            inactiveTickColor = colors.textTertiary,
+                        ),
                 )
             }
 
@@ -441,9 +495,8 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     speed = speed,
                     strings = strings,
                     modifier = Modifier
-                        .widthIn(max = space.panelMaxWidth)
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
+                        .glassContentColumn(space)
+                        .padding(bottom = space.sm)
                 )
             }
 
@@ -462,9 +515,20 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     }
                 },
                 enabled = isStartEnabled,
-                modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth(0.8f).height(50.dp),
+                modifier = Modifier.glassContentColumn(space).height(space.controlHeight),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.controlFill,
+                        contentColor = colors.onControl,
+                        disabledContainerColor = colors.controlFillDisabled,
+                        disabledContentColor = colors.onControlDisabled,
+                    ),
             ) {
-                Text(if (isRunning) strings.stopBruteForce else strings.startBruteForce)
+                Text(
+                    if (isRunning) strings.stopBruteForce else strings.startBruteForce,
+                    color = if (isStartEnabled) colors.onControl else colors.onControlDisabled,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
     }
@@ -504,7 +568,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                 Text(
                     text = result ?: "",
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (result?.startsWith(strings.passwordFound) == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    color = if (result?.startsWith(strings.passwordFound) == true) colors.textPrimary else colors.danger
                 )
             },
             confirmButton = {

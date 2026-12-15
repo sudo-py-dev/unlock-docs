@@ -87,7 +87,7 @@ fun WordlistManagerDialog(
                     onClick = onDismiss,
                     modifier = Modifier.align(Alignment.End),
                 ) {
-                    Text("Close")
+                    Text("Close", color = colors.textPrimary)
                 }
             }
         }
@@ -153,7 +153,7 @@ fun WordlistCard(
                             }
                         }
                     }) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = "Download")
+                        Icon(Icons.Default.CloudDownload, contentDescription = "Download", tint = colors.iconPrimary)
                     }
                 }
             }

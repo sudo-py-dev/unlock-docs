@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,8 +25,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,8 +39,10 @@ import com.unlock.docs.i18n.AppLanguage
 import com.unlock.docs.i18n.LocalStrings
 import com.unlock.docs.ui.theme.GlassBackdrop
 import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassTopBar
 import com.unlock.docs.ui.theme.LocalGlassTokens
 import com.unlock.docs.ui.theme.ThemeMode
+import com.unlock.docs.ui.theme.glassContentColumn
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,200 +62,208 @@ fun SettingsScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         GlassBackdrop()
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        strings.settings,
-                        color = colors.textPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colors.iconPrimary,
-                        )
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.glassFillElevated,
-                        titleContentColor = colors.textPrimary,
-                        navigationIconContentColor = colors.iconPrimary,
-                        actionIconContentColor = colors.iconPrimary,
-                    ),
-            )
-        },
-    ) { paddingValues ->
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(space.screen)
-                    .verticalScroll(scrollState),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(space.lg))
-
-            var themeExpanded by remember { mutableStateOf(false) }
-            ExposedDropdownMenuBox(
-                expanded = themeExpanded,
-                onExpandedChange = { themeExpanded = it },
-            ) {
-                OutlinedTextField(
-                    value =
-                        when (currentTheme) {
-                            ThemeMode.LIGHT -> strings.light
-                            ThemeMode.DARK -> strings.dark
-                            ThemeMode.SYSTEM -> strings.system
-                        },
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(strings.themeMode, color = colors.textSecondary) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = themeExpanded) },
-                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Box(
                     modifier =
                         Modifier
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
-                            .widthIn(max = space.panelMaxWidth)
-                            .fillMaxWidth(0.8f),
-                )
-                ExposedDropdownMenu(
-                    expanded = themeExpanded,
-                    onDismissRequest = { themeExpanded = false },
+                            .fillMaxWidth()
+                            .padding(horizontal = space.contentInset, vertical = space.sm),
                 ) {
-                    ThemeMode.entries.forEach { mode ->
-                        val label =
-                            when (mode) {
+                    GlassTopBar(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(space.controlHeight + space.sm)
+                                    .padding(horizontal = space.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Back",
+                                    tint = colors.iconPrimary,
+                                )
+                            }
+                            Text(
+                                strings.settings,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
+                }
+            },
+        ) { paddingValues ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(paddingValues)
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = space.contentInset, vertical = space.screen)
+                        .padding(bottom = space.xxxl + space.xxxl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(space.lg))
+
+                var themeExpanded by remember { mutableStateOf(false) }
+                Column(modifier = Modifier.glassContentColumn(space)) {
+                ExposedDropdownMenuBox(
+                    expanded = themeExpanded,
+                    onExpandedChange = { themeExpanded = it },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedTextField(
+                        value =
+                            when (currentTheme) {
                                 ThemeMode.LIGHT -> strings.light
                                 ThemeMode.DARK -> strings.dark
                                 ThemeMode.SYSTEM -> strings.system
-                            }
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                onThemeChange(mode)
-                                themeExpanded = false
                             },
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(space.xxl))
-
-            var languageExpanded by remember { mutableStateOf(false) }
-            ExposedDropdownMenuBox(
-                expanded = languageExpanded,
-                onExpandedChange = { languageExpanded = it },
-            ) {
-                OutlinedTextField(
-                    value = if (currentLanguage == AppLanguage.SYSTEM) strings.system else currentLanguage.displayName,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(strings.language, color = colors.textSecondary) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = languageExpanded) },
-                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                    modifier =
-                        Modifier
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
-                            .widthIn(max = space.panelMaxWidth)
-                            .fillMaxWidth(0.8f),
-                )
-                ExposedDropdownMenu(
-                    expanded = languageExpanded,
-                    onDismissRequest = { languageExpanded = false },
-                ) {
-                    AppLanguage.entries.forEach { lang ->
-                        DropdownMenuItem(
-                            text = { Text(if (lang == AppLanguage.SYSTEM) strings.system else lang.displayName) },
-                            onClick = {
-                                onLanguageChange(lang)
-                                languageExpanded = false
-                            },
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(space.xxxl))
-
-            GlassCard(
-                modifier = Modifier.widthIn(max = space.panelMaxWidth).fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(space.lg),
-                    verticalArrangement = Arrangement.spacedBy(space.lg),
-                ) {
-                    Text(
-                        strings.advancedFeatures.uppercase(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.textSecondary,
-                        fontWeight = FontWeight.SemiBold,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(strings.themeMode, color = colors.textSecondary) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = themeExpanded)
+                        },
+                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                        modifier =
+                            Modifier
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                                .fillMaxWidth(),
                     )
-
-                    var auditEnabled by remember { mutableStateOf(SettingsManager.isAuditLoggingEnabled()) }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    ExposedDropdownMenu(
+                        expanded = themeExpanded,
+                        onDismissRequest = { themeExpanded = false },
                     ) {
-                        Text(strings.auditLogging, color = colors.textPrimary)
-                        Switch(
+                        ThemeMode.entries.forEach { mode ->
+                            val label =
+                                when (mode) {
+                                    ThemeMode.LIGHT -> strings.light
+                                    ThemeMode.DARK -> strings.dark
+                                    ThemeMode.SYSTEM -> strings.system
+                                }
+                            DropdownMenuItem(
+                                text = { Text(label, color = colors.textPrimary) },
+                                onClick = {
+                                    onThemeChange(mode)
+                                    themeExpanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+                }
+
+                Spacer(Modifier.height(space.xxl))
+
+                var languageExpanded by remember { mutableStateOf(false) }
+                Column(modifier = Modifier.glassContentColumn(space)) {
+                ExposedDropdownMenuBox(
+                    expanded = languageExpanded,
+                    onExpandedChange = { languageExpanded = it },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedTextField(
+                        value =
+                            if (currentLanguage == AppLanguage.SYSTEM) {
+                                strings.system
+                            } else {
+                                currentLanguage.displayName
+                            },
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text(strings.language, color = colors.textSecondary) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = languageExpanded)
+                        },
+                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                        modifier =
+                            Modifier
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                                .fillMaxWidth(),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = languageExpanded,
+                        onDismissRequest = { languageExpanded = false },
+                    ) {
+                        AppLanguage.entries.forEach { lang ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (lang == AppLanguage.SYSTEM) strings.system else lang.displayName,
+                                        color = colors.textPrimary,
+                                    )
+                                },
+                                onClick = {
+                                    onLanguageChange(lang)
+                                    languageExpanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+                }
+
+                Spacer(Modifier.height(space.xxxl))
+
+                GlassCard(
+                    modifier = Modifier.glassContentColumn(space),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(space.lg).padding(bottom = space.md),
+                        verticalArrangement = Arrangement.spacedBy(space.lg),
+                    ) {
+                        Text(
+                            strings.advancedFeatures.uppercase(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.textSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+
+                        var auditEnabled by remember { mutableStateOf(SettingsManager.isAuditLoggingEnabled()) }
+                        SettingsToggleRow(
+                            label = strings.auditLogging,
                             checked = auditEnabled,
                             onCheckedChange = {
                                 auditEnabled = it
                                 SettingsManager.setAuditLoggingEnabled(it)
                             },
                         )
-                    }
 
-                    var notificationsEnabled by remember { mutableStateOf(SettingsManager.isNotificationsEnabled()) }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(strings.notifications, color = colors.textPrimary)
-                        Switch(
+                        var notificationsEnabled by remember {
+                            mutableStateOf(SettingsManager.isNotificationsEnabled())
+                        }
+                        SettingsToggleRow(
+                            label = strings.notifications,
                             checked = notificationsEnabled,
                             onCheckedChange = {
                                 notificationsEnabled = it
                                 SettingsManager.setNotificationsEnabled(it)
                             },
                         )
-                    }
 
-                    var advancedRulesEnabled by remember { mutableStateOf(SettingsManager.isAdvancedRulesEnabled()) }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(strings.advancedRules, color = colors.textPrimary)
-                        Switch(
+                        var advancedRulesEnabled by remember {
+                            mutableStateOf(SettingsManager.isAdvancedRulesEnabled())
+                        }
+                        SettingsToggleRow(
+                            label = strings.advancedRules,
                             checked = advancedRulesEnabled,
                             onCheckedChange = {
                                 advancedRulesEnabled = it
                                 SettingsManager.setAdvancedRulesEnabled(it)
                             },
                         )
-                    }
 
-                    var sessionResumptionEnabled by remember { mutableStateOf(SettingsManager.isSessionResumptionEnabled()) }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(strings.sessionResumption, color = colors.textPrimary)
-                        Switch(
+                        var sessionResumptionEnabled by remember {
+                            mutableStateOf(SettingsManager.isSessionResumptionEnabled())
+                        }
+                        SettingsToggleRow(
+                            label = strings.sessionResumption,
                             checked = sessionResumptionEnabled,
                             onCheckedChange = {
                                 sessionResumptionEnabled = it
@@ -265,10 +272,26 @@ fun SettingsScreen(
                         )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(space.xxxl))
+                Spacer(Modifier.height(space.xxxl))
+            }
         }
     }
 }
+
+@Composable
+private fun SettingsToggleRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val colors = LocalGlassTokens.current.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = colors.textPrimary)
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
 }
