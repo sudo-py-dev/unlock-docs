@@ -2,55 +2,66 @@ package com.unlock.docs.core.format
 
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.FileHeader
+import java.util.concurrent.atomic.AtomicLong
 
 class ZipHandlerImpl : ArchiveHandler {
+    // Bumped on every initialize()/close() so worker threads invalidate their
+    // cached ZipFile without needing ThreadLocal.remove() on those threads.
+    private val generation = AtomicLong(0)
+
+    @Volatile
     private var filePath: String? = null
+
+    @Volatile
     private var verifyHeader: FileHeader? = null
 
-    // ThreadLocal avoids concurrent modification of ZipFile's password state
-    // while reusing instances for maximum performance.
-    private val zipFileThreadLocal =
-        object : ThreadLocal<ZipFile>() {
-            override fun initialValue(): ZipFile? {
-                val path = filePath ?: return null
-                return ZipFile(path)
-            }
-        }
+    private data class CachedZip(
+        val generation: Long,
+        val zipFile: ZipFile,
+    )
+
+    private val zipFileThreadLocal = ThreadLocal<CachedZip?>()
 
     override fun initialize(filePath: String): Boolean {
-        // Drop any ZipFile instances bound to a previous path so the next
-        // checkPassword call opens the new archive.
-        clearThreadLocals()
-        this.filePath = filePath
+        clearCurrentThreadCache()
         this.verifyHeader = null
-        return try {
-            ZipFile(filePath).use { zipFile ->
-                if (!zipFile.isValidZipFile || !zipFile.isEncrypted) return false
+        this.filePath = filePath
+        val ok =
+            try {
+                ZipFile(filePath).use { zipFile ->
+                    if (!zipFile.isValidZipFile || !zipFile.isEncrypted) return@use false
 
-                @Suppress("UNCHECKED_CAST")
-                val headers = zipFile.fileHeaders as List<FileHeader>
-                // Prefer the smallest encrypted file entry so CRC/MAC verification
-                // stays cheap on large archives.
-                val candidate =
-                    headers
-                        .filter { !it.isDirectory && it.isEncrypted }
-                        .minByOrNull { it.uncompressedSize }
-                        ?: headers.firstOrNull { !it.isDirectory }
+                    @Suppress("UNCHECKED_CAST")
+                    val headers = zipFile.fileHeaders as List<FileHeader>
+                    // Prefer the smallest encrypted file entry so CRC/MAC verification
+                    // stays cheap on large archives.
+                    val candidate =
+                        headers
+                            .filter { !it.isDirectory && it.isEncrypted }
+                            .minByOrNull { it.uncompressedSize }
+                            ?: headers.firstOrNull { !it.isDirectory }
 
-                if (candidate != null) {
-                    verifyHeader = candidate
-                    true
-                } else {
-                    false
+                    if (candidate != null) {
+                        verifyHeader = candidate
+                        true
+                    } else {
+                        false
+                    }
                 }
+            } catch (e: Exception) {
+                false
             }
-        } catch (e: Exception) {
-            false
+        if (!ok) {
+            this.filePath = null
+            this.verifyHeader = null
         }
+        // Invalidate every thread's cache after the new path/header are published.
+        generation.incrementAndGet()
+        return ok
     }
 
     override fun checkPassword(password: String): Boolean {
-        val zipFile = zipFileThreadLocal.get() ?: return false
+        val zipFile = zipFileForCurrentGeneration() ?: return false
         val header = verifyHeader ?: return false
 
         val chars = password.toCharArray()
@@ -74,14 +85,43 @@ class ZipHandlerImpl : ArchiveHandler {
     }
 
     override fun close() {
-        clearThreadLocals()
         filePath = null
         verifyHeader = null
+        generation.incrementAndGet()
+        clearCurrentThreadCache()
     }
 
-    private fun clearThreadLocals() {
+    private fun zipFileForCurrentGeneration(): ZipFile? {
+        val path = filePath
+        if (path == null) {
+            clearCurrentThreadCache()
+            return null
+        }
+        val gen = generation.get()
+        val cached = zipFileThreadLocal.get()
+        if (cached != null && cached.generation == gen) {
+            return cached.zipFile
+        }
+        if (cached != null) {
+            try {
+                cached.zipFile.close()
+            } catch (_: Exception) {
+            }
+            zipFileThreadLocal.remove()
+        }
+        return try {
+            val zipFile = ZipFile(path)
+            zipFileThreadLocal.set(CachedZip(gen, zipFile))
+            zipFile
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun clearCurrentThreadCache() {
+        val cached = zipFileThreadLocal.get() ?: return
         try {
-            zipFileThreadLocal.get()?.close()
+            cached.zipFile.close()
         } catch (_: Exception) {
         }
         zipFileThreadLocal.remove()
