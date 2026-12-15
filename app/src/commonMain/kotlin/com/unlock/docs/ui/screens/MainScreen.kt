@@ -82,9 +82,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.asFlow
-import kotlinx.coroutines.flow.drop
 
 enum class AttackMode { PATTERN, WORDLIST }
 
@@ -190,7 +190,21 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                         ?: kotlinx.coroutines.flow.emptyFlow()
                 }
 
-            val droppedPasswords = if (offset > 0) basePasswords.drop(offset.toInt()) else basePasswords
+            val droppedPasswords =
+                if (offset > 0) {
+                    // Long-safe skip: Flow.drop takes Int and would truncate large offsets.
+                    var skipped = 0L
+                    basePasswords.filter { _ ->
+                        if (skipped < offset) {
+                            skipped++
+                            false
+                        } else {
+                            true
+                        }
+                    }
+                } else {
+                    basePasswords
+                }
 
             val passwords = if (SettingsManager.isAdvancedRulesEnabled()) {
                 droppedPasswords.flatMapConcat { word -> RuleEngine.applyRules(word).asFlow() }
@@ -501,7 +515,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
 
     FilePicker(
         show = showTargetPicker,
-        allowedExtensions = listOf("zip", "rar", "7z", "doc", "docx", "xls", "xlsx", "ppt", "pptx")
+        allowedExtensions = listOf("zip", "doc", "docx", "xls", "xlsx", "ppt", "pptx")
     ) { path ->
         showTargetPicker = false
         if (path != null) selectedPath = path

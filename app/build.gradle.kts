@@ -73,8 +73,8 @@ android {
         applicationId = "com.unlock.docs.unlockdocs"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = (rootProject.findProperty("app.versionCode") as String?)?.toIntOrNull() ?: 130
+        versionName = (rootProject.findProperty("app.version") as String?) ?: "1.3.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -128,7 +128,7 @@ compose.desktop {
                 org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb,
             )
             packageName = "UnlockDocs"
-            packageVersion = "1.0.0"
+            packageVersion = (rootProject.findProperty("app.version") as String?) ?: "1.3.0"
             linux {
                 iconFile.set(project.file("src/commonMain/composeResources/drawable/icon.png"))
             }

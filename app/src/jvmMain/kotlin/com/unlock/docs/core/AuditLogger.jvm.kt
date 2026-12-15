@@ -20,7 +20,10 @@ actual object AuditLogger {
     ) {
         try {
             val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
-            val entry = "[$timestamp] FILE: $filePath | MODE: $mode | DURATION: ${durationSeconds}s | RESULT: $result\n"
+            // Log only the file name — never the full path.
+            val fileName = File(filePath).name.ifBlank { "unknown" }
+            val entry =
+                "[$timestamp] FILE: $fileName | MODE: $mode | DURATION: ${durationSeconds}s | RESULT: $result\n"
             logFile.appendText(entry)
         } catch (e: Exception) {
             // Silently fail logging

@@ -1,7 +1,8 @@
 package com.unlock.docs.core
 
 object AppInfo {
-    const val VERSION = "1.0.0"
+    /** Single source of truth for the user-facing version string. Keep in sync with gradle.properties. */
+    const val VERSION = "1.3.0"
 
     val LIBRARIES = listOf(
         "Compose Multiplatform" to "JetBrains",

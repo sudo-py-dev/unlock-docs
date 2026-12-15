@@ -40,8 +40,6 @@ private fun getMimeType(extensions: List<String>): String {
     if (extensions.size == 1) {
         return when (extensions[0].lowercase()) {
             "zip" -> "application/zip"
-            "rar" -> "application/x-rar-compressed"
-            "7z" -> "application/x-7z-compressed"
             "doc" -> "application/msword"
             "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             "xls" -> "application/vnd.ms-excel"
