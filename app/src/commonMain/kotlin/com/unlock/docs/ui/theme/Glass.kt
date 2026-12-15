@@ -93,8 +93,17 @@ fun GlassSurface(
                 )
                 .border(width = tokens.spacing.hairline, brush = SolidColor(c.border), shape = shape)
                 .drawWithContent {
-                    drawContent()
                     val stroke = tokens.spacing.hairline.toPx()
+                    drawRect(
+                        brush =
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, c.innerShadow),
+                                startY = size.height * 0.72f,
+                                endY = size.height,
+                            ),
+                        size = Size(size.width, size.height),
+                    )
+                    drawContent()
                     drawLine(
                         color = c.specular,
                         start = Offset(stroke, stroke),
@@ -106,15 +115,6 @@ fun GlassSurface(
                         start = Offset(stroke, stroke),
                         end = Offset(stroke, size.height - stroke),
                         strokeWidth = stroke,
-                    )
-                    drawRect(
-                        brush =
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, c.innerShadow),
-                                startY = size.height * 0.72f,
-                                endY = size.height,
-                            ),
-                        size = Size(size.width, size.height),
                     )
                 },
         content = content,

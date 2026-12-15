@@ -1,6 +1,25 @@
 package com.unlock.docs.ui.theme
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.shadow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,8 +43,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,7 +77,7 @@ fun GlassSectionCard(
     val space = tokens.spacing
     GlassCard(modifier = modifier.glassContentColumn(space)) {
         Column(
-            modifier = Modifier.padding(space.lg).padding(bottom = space.sm),
+            modifier = Modifier.padding(space.lg),
             verticalArrangement = Arrangement.spacedBy(space.md),
         ) {
             Text(
@@ -144,14 +161,13 @@ fun <T> GlassDropdown(
     modifier: Modifier = Modifier,
     optionLabel: (T) -> String,
     enabled: Boolean = true,
-    footerLabel: String? = null,
-    onFooterClick: (() -> Unit)? = null,
-    forceExpanded: Boolean = false,
 ) {
     val tokens = LocalGlassTokens.current
     val colors = tokens.colors
     val space = tokens.spacing
-    var expanded by remember(forceExpanded) { mutableStateOf(forceExpanded) }
+    val density = LocalDensity.current
+    var expanded by remember { mutableStateOf(false) }
+    var anchorWidthPx by remember { mutableIntStateOf(space.hairline.value.toInt()) }
     val shape = RoundedCornerShape(tokens.radii.sm)
 
     Column(modifier = modifier) {
@@ -161,7 +177,7 @@ fun <T> GlassDropdown(
             style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(start = space.sm, bottom = space.xs),
         )
-        Box {
+        Box(modifier = Modifier.fillMaxWidth().onSizeChanged { anchorWidthPx = it.width }) {
             Row(
                 modifier =
                     Modifier
@@ -169,7 +185,7 @@ fun <T> GlassDropdown(
                         .heightIn(min = space.controlHeight)
                         .clip(shape)
                         .background(colors.glassFillMuted)
-                        .border(LocalGlassTokens.current.spacing.hairline, colors.border, shape)
+                        .border(space.hairline, colors.border, shape)
                         .clickable(enabled = enabled) { expanded = true }
                         .padding(horizontal = space.md, vertical = space.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -191,34 +207,40 @@ fun <T> GlassDropdown(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier =
-                    Modifier
-                        .background(colors.backdropGlow)
-                        .border(tokens.spacing.hairline, colors.border, RoundedCornerShape(tokens.radii.sm)),
+                modifier = Modifier.width(with(density) { anchorWidthPx.toDp() }).background(colors.glassFillMuted),
+                offset = DpOffset(tokens.elevation.none, space.xs),
+                shape = shape,
+                containerColor = colors.popupFill,
+                tonalElevation = tokens.elevation.none,
+                shadowElevation = tokens.elevation.soft,
+                border = BorderStroke(space.hairline, colors.border),
             ) {
                 options.forEach { option ->
+                    val selected = option == value
                     DropdownMenuItem(
                         text = {
                             Text(
                                 optionLabel(option),
                                 color = colors.textPrimary,
-                                fontWeight = if (option == value) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             )
                         },
+                        trailingIcon =
+                            if (selected) {
+                                {
+                                    Icon(
+                                        Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = colors.iconPrimary,
+                                        modifier = Modifier.size(space.iconMd),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                         onClick = {
                             onValueChange(option)
                             expanded = false
-                        },
-                    )
-                }
-                if (footerLabel != null && onFooterClick != null) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(footerLabel, color = colors.textSecondary, fontWeight = FontWeight.Medium)
-                        },
-                        onClick = {
-                            expanded = false
-                            onFooterClick()
                         },
                     )
                 }
@@ -267,7 +289,7 @@ fun <T> GlassSegmentedControl(
                         Modifier
                             .weight(1f)
                             .clip(shape)
-                            .background(if (selectedNow) colors.glassFillElevated else Color.Transparent)
+                            .background(if (selectedNow) colors.selectedFill else Color.Transparent)
                             .clickable { onSelected(option) }
                             .padding(vertical = space.sm),
                     contentAlignment = Alignment.Center,
@@ -348,7 +370,7 @@ fun GlassSwitch(
                 Modifier
                     .size(thumb)
                     .clip(CircleShape)
-                    .background(if (enabled) colors.sliderThumb else colors.textDisabled),
+                    .background(if (!enabled) colors.textDisabled else if (checked) colors.onControl else colors.sliderThumb),
         )
     }
 }
@@ -361,34 +383,106 @@ fun GlassSlider(
     steps: Int,
     modifier: Modifier = Modifier,
     label: String? = null,
+    valueLabel: String? = null,
 ) {
-    val colors = LocalGlassTokens.current.colors
-    val space = LocalGlassTokens.current.spacing
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (label != null) {
-            Text(
-                label,
-                color = colors.textPrimary,
-                fontWeight = FontWeight.SemiBold,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
-            )
-            Spacer(Modifier.height(space.xs))
+    val tokens = LocalGlassTokens.current
+    val colors = tokens.colors
+    val space = tokens.spacing
+    val density = LocalDensity.current
+    val thumb = space.sliderThumbSize
+    val thumbPx = with(density) { thumb.toPx() }
+    var widthPx by remember { mutableFloatStateOf(thumbPx) }
+    val currentOnChange by rememberUpdatedState(onValueChange)
+    val rangeSize = valueRange.endInclusive - valueRange.start
+    val span = (widthPx - thumbPx).coerceAtLeast(1f)
+    val fraction = ((value - valueRange.start) / rangeSize).coerceIn(0f, 1f)
+
+    fun emit(xPx: Float) {
+        val raw = ((xPx - thumbPx / 2f) / span).coerceIn(0f, 1f)
+        val snapped = if (steps > 0) Math.round(raw * (steps + 1)) / (steps + 1f) else raw
+        currentOnChange(valueRange.start + snapped * rangeSize)
+    }
+
+    Column(modifier = modifier) {
+        if (label != null || valueLabel != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = space.sm).padding(bottom = space.xs),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    label.orEmpty(),
+                    color = colors.textSecondary,
+                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                )
+                Text(
+                    valueLabel.orEmpty(),
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                )
+            }
         }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            modifier = Modifier.fillMaxWidth(),
-            colors =
-                SliderDefaults.colors(
-                    thumbColor = colors.sliderThumb,
-                    activeTrackColor = colors.sliderActive,
-                    inactiveTrackColor = colors.sliderTrack,
-                    activeTickColor = colors.textTertiary,
-                    inactiveTickColor = colors.textTertiary,
-                ),
-        )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(space.touchTarget)
+                    .onSizeChanged { widthPx = it.width.toFloat() }
+                    .pointerInput(widthPx) { detectTapGestures { emit(it.x) } }
+                    .pointerInput(widthPx) {
+                        detectHorizontalDragGestures(onDragStart = { emit(it.x) }) { change, _ ->
+                            change.consume()
+                            emit(change.position.x)
+                        }
+                    },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            val pill = RoundedCornerShape(tokens.radii.pill)
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(space.sliderTrackHeight)
+                        .clip(pill)
+                        .background(colors.sliderTrack),
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .width(with(density) { (span * fraction + thumbPx / 2f).toDp() })
+                        .height(space.sliderTrackHeight)
+                        .clip(pill)
+                        .background(colors.sliderActive),
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .offset { IntOffset((span * fraction).roundToInt(), 0) }
+                        .size(thumb)
+                        .shadow(tokens.elevation.soft, CircleShape)
+                        .clip(CircleShape)
+                        .background(colors.sliderThumb)
+                        .border(space.hairline, colors.border, CircleShape)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush =
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, colors.innerShadow),
+                                        startY = size.height * 0.5f,
+                                        endY = size.height,
+                                    ),
+                            )
+                            val inset = size.width * 0.25f
+                            drawLine(
+                                color = colors.specular,
+                                start = Offset(inset, space.hairline.toPx() * 2f),
+                                end = Offset(size.width - inset, space.hairline.toPx() * 2f),
+                                strokeWidth = space.hairline.toPx(),
+                            )
+                        },
+            )
+        }
     }
 }
 
@@ -491,6 +585,34 @@ fun GlassNavigationRow(
 }
 
 @Composable
+fun GlassDialogContainer(
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val tokens = LocalGlassTokens.current
+    val space = tokens.spacing
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        GlassCard(
+            level = GlassLevel.Elevated,
+            modifier =
+                Modifier
+                    .padding(horizontal = space.contentInset)
+                    .glassContentColumn(space)
+                    .background(tokens.colors.popupFill, RoundedCornerShape(tokens.radii.lg)),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(space.xl),
+                verticalArrangement = Arrangement.spacedBy(space.md),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
 fun GlassDialog(
     onDismissRequest: () -> Unit,
     title: String,
@@ -501,42 +623,33 @@ fun GlassDialog(
     onDismiss: (() -> Unit)? = null,
     emphasizeText: Boolean = false,
 ) {
-    val tokens = LocalGlassTokens.current
-    val colors = tokens.colors
-    val space = tokens.spacing
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = true),
-    ) {
-        GlassCard(
-            level = GlassLevel.Elevated,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.dialogFill, RoundedCornerShape(tokens.radii.md)),
+    val colors = LocalGlassTokens.current.colors
+    val space = LocalGlassTokens.current.spacing
+    GlassDialogContainer(onDismissRequest = onDismissRequest) {
+        Text(
+            title,
+            color = colors.textPrimary,
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text,
+            color = if (emphasizeText) colors.danger else colors.textSecondary,
+            fontWeight = if (emphasizeText) FontWeight.SemiBold else FontWeight.Normal,
+            style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.padding(space.xl), verticalArrangement = Arrangement.spacedBy(space.md)) {
-                Text(title, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
-                Text(
-                    text,
-                    color = if (emphasizeText) colors.danger else colors.textSecondary,
-                    fontWeight = if (emphasizeText) FontWeight.SemiBold else FontWeight.Normal,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (dismissLabel != null && onDismiss != null) {
-                        GlassButton(onClick = onDismiss, style = GlassButtonStyle.Ghost) {
-                            Text(dismissLabel, color = colors.textSecondary)
-                        }
-                        Spacer(Modifier.width(space.sm))
-                    }
-                    GlassButton(onClick = onConfirm, style = GlassButtonStyle.Primary) {
-                        Text(confirmLabel, color = colors.onControl, fontWeight = FontWeight.SemiBold)
-                    }
+            if (dismissLabel != null && onDismiss != null) {
+                GlassButton(onClick = onDismiss, style = GlassButtonStyle.Secondary) {
+                    Text(dismissLabel, color = colors.textPrimary)
                 }
+                Spacer(Modifier.width(space.sm))
+            }
+            GlassButton(onClick = onConfirm, style = GlassButtonStyle.Primary) {
+                Text(confirmLabel, color = colors.onControl, fontWeight = FontWeight.SemiBold)
             }
         }
     }

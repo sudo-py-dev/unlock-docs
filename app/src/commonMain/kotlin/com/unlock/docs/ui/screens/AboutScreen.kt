@@ -62,7 +62,7 @@ fun AboutScreen(onBack: () -> Unit) {
                             GlassIconButton(onClick = onBack) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back",
+                                    contentDescription = strings.back,
                                     tint = colors.iconPrimary,
                                 )
                             }

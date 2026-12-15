@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import com.unlock.docs.core.AppInfo
 import com.unlock.docs.core.SettingsManager
 import com.unlock.docs.i18n.AppLanguage
 import com.unlock.docs.i18n.LocalStrings
@@ -79,7 +80,7 @@ fun SettingsScreen(
                             GlassIconButton(onClick = onBack) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back",
+                                    contentDescription = strings.back,
                                     tint = colors.iconPrimary,
                                 )
                             }
@@ -192,7 +193,7 @@ fun SettingsScreen(
                 GlassSectionCard(title = strings.about) {
                     GlassNavigationRow(
                         title = strings.about,
-                        subtitle = strings.version,
+                        subtitle = strings.version + " " + AppInfo.VERSION,
                         onClick = onNavigateToAbout,
                     )
                 }

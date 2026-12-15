@@ -36,6 +36,7 @@ import com.unlock.docs.i18n.LocalStrings
 import com.unlock.docs.ui.theme.GlassButton
 import com.unlock.docs.ui.theme.GlassButtonStyle
 import com.unlock.docs.ui.theme.GlassCard
+import com.unlock.docs.ui.theme.GlassDialogContainer
 import com.unlock.docs.ui.theme.GlassIconButton
 import com.unlock.docs.ui.theme.GlassLevel
 import com.unlock.docs.ui.theme.LocalGlassTokens
@@ -53,48 +54,23 @@ fun WordlistManagerDialog(
     val colors = tokens.colors
     val space = tokens.spacing
 
-    Dialog(onDismissRequest = onDismiss) {
-        GlassCard(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = space.xxl)
-                    .background(colors.dialogFill, RoundedCornerShape(tokens.radii.md)),
-            level = GlassLevel.Elevated,
+    GlassDialogContainer(onDismissRequest = onDismiss) {
+        Text(
+            strings.curatedWordlists,
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.textPrimary,
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().heightIn(max = space.sheetMaxHeight),
+            verticalArrangement = Arrangement.spacedBy(space.md),
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(space.xxl),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    Icons.Default.CloudDownload,
-                    contentDescription = null,
-                    tint = colors.iconPrimary,
-                    modifier = Modifier.height(space.xxxl + space.sm),
-                )
-                Spacer(Modifier.height(space.lg))
-                Text(
-                    strings.curatedWordlists,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.textPrimary,
-                )
-                Spacer(Modifier.height(space.xxl))
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = space.sheetMaxHeight),
-                    verticalArrangement = Arrangement.spacedBy(space.md),
-                ) {
-                    items(DefaultWordlists) { wordlist ->
-                        WordlistCard(wordlist, onWordlistSelected)
-                    }
-                }
-
-                Spacer(Modifier.height(space.xxl))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    GlassButton(onClick = onDismiss, style = GlassButtonStyle.Secondary) {
-                        Text(strings.close, color = colors.textPrimary)
-                    }
-                }
+            items(DefaultWordlists) { wordlist ->
+                WordlistCard(wordlist, onWordlistSelected)
+            }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            GlassButton(onClick = onDismiss, style = GlassButtonStyle.Secondary) {
+                Text(strings.close, color = colors.textPrimary)
             }
         }
     }
@@ -105,6 +81,7 @@ fun WordlistCard(
     wordlist: CuratedWordlist,
     onWordlistSelected: (String) -> Unit,
 ) {
+    val strings = LocalStrings.current
     val tokens = LocalGlassTokens.current
     val colors = tokens.colors
     val space = tokens.spacing
@@ -120,7 +97,7 @@ fun WordlistCard(
                 .clickable(enabled = isDownloaded) {
                     WordlistDownloader.getLocalPath(wordlist)?.let { onWordlistSelected(it) }
                 },
-        level = GlassLevel.Base,
+        level = GlassLevel.Muted,
     ) {
         Column(modifier = Modifier.padding(space.md).fillMaxWidth()) {
             Row(
@@ -134,12 +111,12 @@ fun WordlistCard(
                     Text(
                         "${wordlist.expectedSizeMb} MB",
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.textTertiary,
+                        color = colors.textSecondary,
                     )
                 }
 
                 if (isDownloaded) {
-                    Icon(Icons.Default.Done, contentDescription = "Downloaded", tint = colors.iconPrimary)
+                    Icon(Icons.Default.Done, contentDescription = strings.downloaded, tint = colors.iconPrimary)
                 } else if (downloadProgress == null) {
                     GlassIconButton(
                         onClick = {
@@ -153,13 +130,13 @@ fun WordlistCard(
                                     isDownloaded = true
                                     downloadProgress = null
                                 } catch (e: Exception) {
-                                    error = "Download failed: ${e.message}"
+                                    error = strings.downloadFailed + ": " + e.message
                                     downloadProgress = null
                                 }
                             }
                         },
                     ) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = "Download", tint = colors.iconPrimary)
+                        Icon(Icons.Default.CloudDownload, contentDescription = strings.download, tint = colors.iconPrimary)
                     }
                 }
             }

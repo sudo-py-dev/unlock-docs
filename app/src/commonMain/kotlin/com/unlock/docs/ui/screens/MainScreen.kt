@@ -152,7 +152,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             val handler = if (lower.endsWith(".zip")) HandlerRegistry.zipHandler else HandlerRegistry.officeHandler
 
             if (handler == null) {
-                result = "Unsupported format"
+                result = strings.unsupportedFormat
                 isRunning = false
                 return@launch
             }
@@ -290,7 +290,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = space.contentInset, vertical = space.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(space.lg),
+            verticalArrangement = Arrangement.spacedBy(space.sectionGap),
         ) {
             // Target File Selection Card
             GlassTextField(
@@ -301,97 +301,102 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                 placeholder = strings.fileNotSelected,
                 trailing = {
                     GlassIconButton(onClick = { showTargetPicker = true }) {
-                        Icon(Icons.Default.Folder, contentDescription = "Select File", tint = colors.iconPrimary)
+                        Icon(Icons.Default.Folder, contentDescription = strings.selectFile, tint = colors.iconPrimary)
                     }
                 },
                 modifier = Modifier.glassContentColumn(space).animateContentSize(),
             )
 
-            // Attack Mode Selection
-            GlassTabRow(
-                tabs = listOf(strings.patternMode, strings.wordlistMode),
-                selectedIndex = currentMode.ordinal,
-                onSelected = { index ->
-                    currentMode = AttackMode.entries[index]
-                },
+            Column(
                 modifier = Modifier.glassContentColumn(space),
-            )
-
-            // Attack Configuration Card
-            GlassCard(modifier = Modifier.glassContentColumn(space).animateContentSize()) {
-                AnimatedContent(
-                    targetState = currentMode,
-                    transitionSpec = {
-                        if (targetState > initialState) {
-                            (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
-                                slideOutHorizontally { width -> -width } + fadeOut()
-                            )
-                        } else {
-                            (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
-                                slideOutHorizontally { width -> width } + fadeOut()
-                            )
-                        }.using(SizeTransform(clip = false))
+                verticalArrangement = Arrangement.spacedBy(space.itemGap),
+            ) {
+                GlassTabRow(
+                    tabs = listOf(strings.patternMode, strings.wordlistMode),
+                    selectedIndex = currentMode.ordinal,
+                    onSelected = { index ->
+                        currentMode = AttackMode.entries[index]
                     },
-                    label = "Attack Mode Transition"
-                ) { mode ->
-                    Column(
-                        modifier = Modifier.padding(space.lg).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(space.itemGapLoose),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (mode == AttackMode.PATTERN) {
-                            GlassTextField(
-                                value = pattern,
-                                onValueChange = { pattern = it },
-                                label = strings.patternMode,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(space.itemGapLoose)) {
-                                GlassTextField(
-                                    value = minLen,
-                                    onValueChange = { minLen = it },
-                                    label = strings.minLength,
-                                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.glassContentColumn(space),
+                )
+
+                // Attack Configuration Card
+                GlassCard(modifier = Modifier.glassContentColumn(space).animateContentSize()) {
+                    AnimatedContent(
+                        targetState = currentMode,
+                        transitionSpec = {
+                            if (targetState > initialState) {
+                                (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
+                                    slideOutHorizontally { width -> -width } + fadeOut()
                                 )
+                            } else {
+                                (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
+                                    slideOutHorizontally { width -> width } + fadeOut()
+                                )
+                            }.using(SizeTransform(clip = false))
+                        },
+                        label = "Attack Mode Transition"
+                    ) { mode ->
+                        Column(
+                            modifier = Modifier.padding(space.lg).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(space.itemGapLoose),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (mode == AttackMode.PATTERN) {
                                 GlassTextField(
-                                    value = maxLen,
-                                    onValueChange = { maxLen = it },
-                                    label = strings.maxLength,
-                                    modifier = Modifier.weight(1f),
+                                    value = pattern,
+                                    onValueChange = { pattern = it },
+                                    label = strings.patternMode,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(space.itemGapLoose)) {
+                                    GlassTextField(
+                                        value = minLen,
+                                        onValueChange = { minLen = it },
+                                        label = strings.minLength,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    GlassTextField(
+                                        value = maxLen,
+                                        onValueChange = { maxLen = it },
+                                        label = strings.maxLength,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            } else {
+                                GlassTextField(
+                                    value = wordlistPath ?: "",
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = strings.wordlistMode,
+                                    placeholder = strings.fileNotSelected,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    trailing = {
+                                        Row {
+                                            GlassIconButton(onClick = { showWordlistPicker = true }) {
+                                                Icon(
+                                                    Icons.Default.Folder,
+                                                    contentDescription = strings.localFile,
+                                                    tint = colors.iconPrimary,
+                                                    modifier = Modifier.size(space.iconMd),
+                                                )
+                                            }
+                                            GlassIconButton(onClick = { showWordlistManager = true }) {
+                                                Icon(
+                                                    Icons.Default.CloudDownload,
+                                                    contentDescription = strings.download,
+                                                    tint = colors.iconPrimary,
+                                                    modifier = Modifier.size(space.iconMd),
+                                                )
+                                            }
+                                        }
+                                    },
                                 )
                             }
-                        } else {
-                            GlassTextField(
-                                value = wordlistPath ?: "",
-                                onValueChange = {},
-                                readOnly = true,
-                                label = strings.wordlistMode,
-                                placeholder = strings.fileNotSelected,
-                                modifier = Modifier.fillMaxWidth(),
-                                trailing = {
-                                    Row {
-                                        GlassIconButton(onClick = { showWordlistPicker = true }) {
-                                            Icon(
-                                                Icons.Default.Folder,
-                                                contentDescription = strings.localFile,
-                                                tint = colors.iconPrimary,
-                                                modifier = Modifier.size(space.iconMd),
-                                            )
-                                        }
-                                        GlassIconButton(onClick = { showWordlistManager = true }) {
-                                            Icon(
-                                                Icons.Default.CloudDownload,
-                                                contentDescription = strings.download,
-                                                tint = colors.iconPrimary,
-                                                modifier = Modifier.size(space.iconMd),
-                                            )
-                                        }
-                                    }
-                                },
-                            )
                         }
                     }
                 }
+
             }
 
             // Thread Selection
@@ -400,7 +405,8 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
                 onValueChange = { threadCount = it },
                 valueRange = 1f..8f,
                 steps = 6,
-                label = "${strings.threads}: ${threadCount.toInt()}",
+                label = strings.threads,
+                valueLabel = threadCount.toInt().toString(),
                 modifier = Modifier.glassContentColumn(space),
             )
 
@@ -454,14 +460,14 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
     if (showResumeDialog) {
         GlassDialog(
             onDismissRequest = { showResumeDialog = false },
-            title = "Resume Session?",
-            text = "A previous session was found for this file. Would you like to resume from $pendingResumeOffset?",
-            confirmLabel = "Resume",
+            title = strings.resumeSessionTitle,
+            text = strings.resumeSessionBody,
+            confirmLabel = strings.resume,
             onConfirm = {
                 showResumeDialog = false
                 selectedPath?.let { startBruteForce(it, pendingResumeOffset) }
             },
-            dismissLabel = "Restart",
+            dismissLabel = strings.restart,
             onDismiss = {
                 showResumeDialog = false
                 selectedPath?.let {
@@ -478,7 +484,7 @@ fun MainScreen(onNavigateToSettings: () -> Unit, onNavigateToAbout: () -> Unit) 
             onDismissRequest = { showResultDialog = false },
             title = strings.appName,
             text = result ?: "",
-            confirmLabel = "OK",
+            confirmLabel = strings.ok,
             onConfirm = { showResultDialog = false },
             dismissLabel = if (foundPassword != null) strings.copy else null,
             onDismiss =
@@ -635,7 +641,7 @@ private fun ProgressCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Speed,
-                        contentDescription = "Speed",
+                        contentDescription = strings.speed,
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(space.xl)
                     )
@@ -647,7 +653,7 @@ private fun ProgressCard(
                         color = colors.textSecondary
                     )
                     Text(
-                        text = "Speed",
+                        text = strings.speed,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textTertiary
                     )
@@ -666,7 +672,7 @@ private fun ProgressCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Description,
-                        contentDescription = "Count",
+                        contentDescription = strings.checked,
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(space.xl)
                     )
@@ -680,7 +686,7 @@ private fun ProgressCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Checked",
+                        text = strings.checked,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textTertiary
                     )
@@ -699,7 +705,7 @@ private fun ProgressCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Timer,
-                        contentDescription = "ETA",
+                        contentDescription = strings.eta,
                         tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(space.xl)
                     )
@@ -711,7 +717,7 @@ private fun ProgressCard(
                         color = colors.textSecondary
                     )
                     Text(
-                        text = "ETA",
+                        text = strings.eta,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textTertiary
                     )

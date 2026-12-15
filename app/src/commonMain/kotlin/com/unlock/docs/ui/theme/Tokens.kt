@@ -42,7 +42,8 @@ data class GlassColorTokens(
     val controlFillDisabled: Color,
     val onControl: Color,
     val onControlDisabled: Color,
-    val dialogFill: Color,
+    val popupFill: Color,
+    val selectedFill: Color,
 )
 
 @Immutable
@@ -78,9 +79,12 @@ data class GlassSpacingTokens(
     val switchTrackHeight: Dp = 28.dp,
     val switchThumb: Dp = 22.dp,
     val switchPad: Dp = 3.dp,
+    val sliderTrackHeight: Dp = 8.dp,
+    val sliderThumbSize: Dp = 24.dp,
     val windowWidth: Dp = 800.dp,
     val windowHeight: Dp = 600.dp,
-    val shotWindowSize: Dp = 900.dp,
+    val shotWindowWidth: Dp = 900.dp,
+    val shotWindowHeight: Dp = 900.dp,
     /** Alias kept for call sites that used xxs as a tiny gap. */
     val xxs: Dp = 4.dp,
 )
@@ -185,7 +189,8 @@ fun darkGlassColors(): GlassColorTokens =
         controlFillDisabled = Color(0x28FFFFFF),
         onControl = Color(0xFFF5F5F7),
         onControlDisabled = Color(0xFFB0B0B8),
-        dialogFill = Color(0xF21A1A1F),
+        popupFill = Color(0xFF1E1E23),
+        selectedFill = Color(0x38FFFFFF),
     )
 
 fun lightGlassColors(): GlassColorTokens =
@@ -218,7 +223,8 @@ fun lightGlassColors(): GlassColorTokens =
         controlFillDisabled = Color(0xFFD0D0D4),
         onControl = Color(0xFFF5F5F7),
         onControlDisabled = Color(0xFF5C5C66),
-        dialogFill = Color(0xF5F7F7FA),
+        popupFill = Color(0xFFF7F7FA),
+        selectedFill = Color(0x1F000000),
     )
 
 fun glassTokens(darkTheme: Boolean): GlassTokens =
