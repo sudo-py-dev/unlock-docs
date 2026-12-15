@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import com.unlock.docs.unlockdocs.MainActivity
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -88,9 +89,18 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithContentDescription("Select File").performClick()
         composeRule.waitForIdle()
 
-        Intents.intended(hasAction(Intent.ACTION_GET_CONTENT))
+        // Prefer Intents.getIntents() over Intents.intended(): the latter waits on a
+        // focused root and flakes when the Activity Result contract briefly steals focus.
+        val launchedGetContent =
+            Intents.getIntents().any { intent ->
+                Intent.ACTION_GET_CONTENT == intent.action
+            }
+        assertTrue(
+            "expected ACTION_GET_CONTENT to be launched by the file picker",
+            launchedGetContent,
+        )
 
-        // Main screen is still there after cancel.
+        // Main screen is still there after the stubbed cancel.
         composeRule.onNodeWithText("unlock docs").assertIsDisplayed()
         composeRule.onNodeWithText("start").assertIsNotEnabled()
     }
