@@ -17,6 +17,7 @@ All notable changes to Unlock Docs are listed here.
 - Android app backups disabled so session and audit data are not included in device backups
 
 ### Changed
+- Android release APKs are R8-shrunk (smaller install size)
 - Version aligned to 1.3.0 across the in-app About screen, Android, and desktop packages
 - File picker no longer lists unimplemented RAR / 7z formats
 
