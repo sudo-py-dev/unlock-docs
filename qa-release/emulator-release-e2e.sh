@@ -26,6 +26,9 @@ adb shell ls -la /sdcard/Download | tee "$OUT/download-listing.txt"
 
 adb logcat -c
 python3 qa-release/scenarios.py "$OUT" 2>&1 | tee "$OUT/scenarios-stdout.txt"
+adb logcat -d > "$OUT/logcat-1.txt"
+python3 qa-release/scenarios2.py "$OUT" 2>&1 | tee "$OUT/scenarios2-stdout.txt"
+python3 qa-release/scenarios3.py "$OUT" 2>&1 | tee "$OUT/scenarios3-stdout.txt"
 adb logcat -d > "$OUT/logcat-unlocks.txt"
 grep -nE 'ClassNotFoundException|NoSuchMethodError|NoClassDefFoundError|FATAL EXCEPTION|AndroidRuntime|ServiceLoader|bouncycastle|NoSuchProvider|MissingResource|Resources\$NotFound|VerifyError|IllegalAccessError|AbstractMethodError' "$OUT/logcat-unlocks.txt" > "$OUT/logcat-problems.txt"
 wc -l "$OUT/logcat-problems.txt"

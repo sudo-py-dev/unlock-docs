@@ -11,7 +11,7 @@ import java.io.File
 
 /** QA only (throwaway): capture the launcher / app drawer showing the app icon. */
 @RunWith(AndroidJUnit4::class)
-class LauncherIconScreenshotTest {
+class CLauncherIconScreenshotTest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     private fun dir(): File {

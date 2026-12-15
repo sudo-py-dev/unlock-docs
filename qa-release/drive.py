@@ -105,8 +105,14 @@ def pick_document(name):
     for _ in range(6):
         f = find(text=name)
         if f:
-            tap_node(f[0]); time.sleep(2.5)
-            return True
+            tap_node(f[0]); time.sleep(3)
+            # Make sure the picker closed and the app is back in front.
+            for _ in range(4):
+                if find(text="Start") or find(text="Stop"):
+                    return True
+                time.sleep(1.5)
+            shot("picker-stuck-" + name)
+            return False
         adb("shell", "input", "swipe", "540", "1700", "540", "700", "300"); time.sleep(1)
     shot("picker-missing-" + name)
     adb("shell", "input", "keyevent", "4")

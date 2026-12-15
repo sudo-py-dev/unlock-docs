@@ -17,7 +17,7 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 @LargeTest
-class LiquidGlassScreenshotTest {
+class BScreenshotTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
