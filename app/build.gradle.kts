@@ -60,7 +60,7 @@ kotlin {
                 implementation("net.lingala.zip4j:zip4j:2.12.0")
                 implementation("org.apache.poi:poi-ooxml:5.4.1")
                 implementation(compose.desktop.currentOs)
-                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.0")
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
             }
         }
     }
