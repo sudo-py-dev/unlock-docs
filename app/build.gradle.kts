@@ -35,6 +35,18 @@ kotlin {
             }
         }
 
+        val androidInstrumentedTest by getting {
+            dependencies {
+                implementation("androidx.compose.ui:ui-test-junit4:1.7.0")
+                implementation("androidx.test.ext:junit:1.2.1")
+                implementation("androidx.test.espresso:espresso-core:3.6.1")
+                implementation("androidx.test.espresso:espresso-intents:3.6.1")
+                implementation("androidx.test:runner:1.6.2")
+                implementation("androidx.test:rules:1.6.1")
+                implementation("androidx.test.uiautomator:uiautomator:2.3.0")
+            }
+        }
+
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
@@ -52,6 +64,7 @@ kotlin {
                 implementation("org.apache.poi:poi-ooxml:5.4.1")
                 implementation(compose.uiTooling)
                 implementation("androidx.activity:activity-compose:1.8.2")
+                implementation("androidx.compose.ui:ui-test-manifest:1.7.0")
             }
         }
         val desktopMain by getting {
@@ -75,6 +88,7 @@ android {
         targetSdk = 35
         versionCode = (rootProject.findProperty("app.versionCode") as String?)?.toIntOrNull() ?: 130
         versionName = (rootProject.findProperty("app.version") as String?) ?: "1.3.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
