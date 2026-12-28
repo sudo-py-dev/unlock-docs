@@ -37,6 +37,7 @@ jobs:
           :app:lintDebug
           :app:testDebugUnitTest
           :app:desktopTest
+          :app:koverXmlReport
 
       - name: Upload test and lint reports
         if: failure()
