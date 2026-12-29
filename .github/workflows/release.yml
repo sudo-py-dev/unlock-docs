@@ -137,7 +137,7 @@ jobs:
           test "$(find release-assets -type f | wc -l)" -gt 0
 
       - name: Release
-        uses: softprops/action-gh-release@da05d552573ad5aba039eaac05058a918a7bf631 # v2.2.2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: release-assets/*
           generate_release_notes: true
